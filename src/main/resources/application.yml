@@ -1,0 +1,21 @@
+# 모든 프로필 공통 설정입니다. 비밀값은 적지 않고 환경 변수로 받습니다 (docs/DEVELOPMENT_SETUP.md §5).
+spring:
+  application:
+    name: recall-learning
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # 스키마는 Flyway 마이그레이션(src/main/resources/db/migration)으로만 만들고, JPA는 일치 여부만 확인합니다.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Seoul
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  port: 8080
