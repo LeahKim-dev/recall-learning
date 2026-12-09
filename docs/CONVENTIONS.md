@@ -32,7 +32,7 @@
 | `chore` | 빌드, 설정, CI 등 기타 작업 |
 
 - 브랜치 설명은 영어 소문자와 `-`만 사용합니다.
-- Issue 화면 오른쪽 **Development → Create a branch**를 쓰면 Issue와 자동 연결됩니다. 기본 이름(`12-issue-title`)은 위 형식으로 고쳐서 만듭니다.
+- Issue의 완료 조건을 한 PR에서 모두 충족할 때만 **Development → Create a branch**를 사용합니다. 여기서 만든 브랜치의 PR은 Issue와 자동 연결됩니다. 부분 구현 브랜치는 아래 예시처럼 `git switch -c`로 만들고 Development에 연결하지 않습니다.
 - 모든 작업은 Issue에서 시작합니다. 단, 초기 협업 환경 구성 작업은 예외로 이슈 번호 없이 진행했습니다.
 
 ```bash
@@ -46,9 +46,9 @@ git commit -m "feat: 로그인 API 추가 (#12)"
 
 1. 팀이 정한 내용을 AI에게 주고 **초안만** 받습니다.
 2. 범위와 완료 조건을 직접 확인·수정합니다.
-3. GitHub에서 템플릿(기능 / 버그 / 작업)을 골라 등록합니다. 종류 라벨이 자동으로 붙고 Projects 보드에 자동 등록됩니다.
+3. GitHub에서 템플릿(기능 / 버그 / 작업)을 골라 등록합니다. 템플릿에 지정된 종류 라벨이 붙습니다. Projects 자동 등록 조건은 §6을 참고합니다.
 
-빈 Issue는 만들 수 없습니다(`blank_issues_enabled: false`).
+팀원은 Write 이상 권한으로 빈 Issue를 만들 수 있어도 작업에 맞는 템플릿을 사용합니다(`blank_issues_enabled: false`).
 
 AI 요청 예시:
 
@@ -91,13 +91,15 @@ AI 요청 예시:
 
 | 상황 | 키워드 | 병합 시 |
 | --- | --- | --- |
-| Issue의 **완료 조건을 모두** 충족 | `Closes #12` | Issue 자동 종료 → Projects에서 Done |
-| 일부만 구현 | `Refs #12` | Issue 유지 |
+| Issue의 **완료 조건을 모두** 충족 | `Closes #12` | 기본 브랜치에 병합하면 Issue 종료 |
+| 일부만 구현 | `Refs #12` | 자동 종료 연결이 없으면 Issue 유지 |
+
+부분 구현 PR을 병합하기 전에 본문과 병합될 커밋 메시지에 해당 Issue의 종료 키워드가 없는지, PR의 **Development**에 해당 Issue가 종료 대상으로 연결되어 있지 않은지 확인합니다. 이미 연결했다면 연결을 해제합니다. 본문을 `Refs`로 바꿔도 별도로 만든 연결은 남을 수 있습니다.
 
 ### 3-5. 리뷰와 병합
 
 - PR을 열면 영역 라벨과 담당자(작성자)가 자동으로 지정됩니다.
-- 작성자 외 팀원 1명 이상이 승인하고, 테스트가 통과한 뒤 **Squash merge**합니다.
+- 작업에 필요한 검증 명령과 실제 결과를 PR에 적습니다. 미실행 항목은 이유와 함께 기록하고 통과로 표시하지 않습니다. 필요한 테스트가 실패하면 병합을 보류합니다. 작성자 외 팀원 1명 이상이 승인하고 필요한 검증을 통과한 뒤 **Squash merge**합니다.
 - 병합은 사람이 합니다. AI는 PR을 병합하지 않습니다.
 
 ## 4. 병합 정책과 강제 수준
@@ -131,7 +133,8 @@ AI 요청 예시:
 [Recall Learning 보드](https://github.com/orgs/recall-dev-team/projects/1)에서 작업 상태·담당자·우선순위·일정을 관리합니다.
 
 - Status: `Backlog` → `Ready` → `In progress` → `In review` → `Done`
-- 열린 Issue와 PR은 자동 등록되고(`Backlog`), 닫히거나 병합되면 `Done`으로 이동합니다.
+- 자동 추가 워크플로는 활성화되어 있습니다. 지정된 저장소에서 필터에 맞는 Issue나 PR이 생성·갱신될 때 등록 대상이 됩니다.
+- 자동 상태 변경은 이 Project에 등록된 항목이 해당 워크플로의 조건을 충족할 때 적용됩니다. 등록 시 `Backlog`, 종료·병합 시 `Done`으로 이동하는지는 Project의 **Workflows** 화면에서 대상 항목·조건·목표 상태를 확인하고 실제 항목으로 검증합니다.
 - Issue와 PR은 같은 Project에 등록하고 `Issues` / `Pull Requests` View로 나누어 봅니다.
 - Priority는 P0(필수·선행) / P1(중요) / P2(선택)로 운영할 예정입니다. (필드 옵션 설정은 별도 작업)
 

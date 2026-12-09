@@ -29,7 +29,7 @@ body:
     attributes:
       label: 완료 조건
       description: 무엇이 되면 이 Issue를 닫을 수 있나요?
-      value: |
+      placeholder: |
         - [ ]
     validations:
       required: true

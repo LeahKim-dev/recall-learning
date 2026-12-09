@@ -32,7 +32,7 @@ body:
     attributes:
       label: 재현 방법
       description: 재현하지 못했다면 문제가 발생했을 때의 상황을 적어 주세요.
-      value: |
+      placeholder: |
         1.
         2.
         3.
