@@ -108,7 +108,7 @@ AI 요청 예시:
 | 선형 이력 유지 | ✅ 강제 | Ruleset: Require linear history |
 | main 강제 Push·삭제 금지 | ✅ 강제 | Ruleset: Block force pushes / Restrict deletions |
 | 병합 후 브랜치 자동 삭제 | ✅ 강제 | 저장소 설정 |
-| 테스트 통과 후 병합 | ⚠️ 수동 준수 | 테스트 CI가 없어 필수 상태 체크 미설정. CI 도입 후 Ruleset에 추가 가능 |
+| 테스트 통과 후 병합 | ⚠️ 수동 준수 | 백엔드 CI(`Backend CI` / `빌드와 테스트`)가 PR마다 실행되지만 Ruleset 필수 상태 체크는 미설정. 설정하면 강제 가능 ([DEVELOPMENT_SETUP.md §7](DEVELOPMENT_SETUP.md#7-ci)) |
 
 Ruleset 변경은 팀 협의 대상([AGENTS.md §7](../AGENTS.md#7-중요-정책-변경은-팀-협의))이며, 바뀌면 이 표도 함께 수정합니다.
 

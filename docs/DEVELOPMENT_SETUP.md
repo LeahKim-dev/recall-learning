@@ -1,13 +1,13 @@
 # 개발 환경 설정
 
-기술 스택, 프로젝트 초기 설정, 환경 변수, 실행 방법을 정합니다.
+기술 스택, 프로젝트 초기 설정, 환경 변수, 실행 방법, CI, 온보딩을 정합니다.
 표기(**[확정]**, **[제안]**, **[미결정 10-n]**)는 [API_SPEC.md](API_SPEC.md#표기와-관련-문서)와 같고, 이 문서에서만 하나를 더 씁니다.
 
 | 표기 | 뜻 |
 | --- | --- |
-| **[초기 설정안]** | 팀 회의에서 정하지 않았지만 프로젝트를 초기화하려면 필요한 값. 초기화 PR 리뷰에서 팀이 확인한다 |
+| **[초기 설정안]** | 팀 회의에서 정하지 않았지만 프로젝트를 초기화하려면 필요한 값. 초기화 PR(Issue #10)에 적용했고, 그 PR 리뷰에서 팀이 확인한다 |
 
-> 애플리케이션 코드와 빌드 파일은 아직 없습니다. §6 실행 방법은 프로젝트 초기화 PR에서 실제로 확인한 뒤 채웁니다.
+처음이라면 [§8 온보딩](#8-온보딩)부터 읽으세요.
 
 ## 1. 기술 스택
 
@@ -16,19 +16,20 @@
 | 구분 | 기술 | 비고 |
 | --- | --- | --- |
 | Language | Java 21 | |
-| Framework | Spring Boot | 버전은 §3 |
+| Framework | Spring Boot 4.1.2 | §3 |
+| 빌드 | Gradle 9.9.3 (Kotlin DSL, Wrapper 포함) | §3 |
 | ORM | Spring Data JPA | |
-| Database | MySQL | 버전은 §3 |
+| Database | MySQL 8.4 | 로컬은 Docker Compose (§6) |
 | 인증 및 인가 | Spring Security | OAuth 2.0 소셜 로그인 + JWT (**[확정] DEC-001**) |
 | API | REST API | [API_SPEC.md](API_SPEC.md) |
 | DB 마이그레이션 | Flyway | |
-| 테스트 | JUnit, Mockito, Testcontainers | |
+| 테스트 | JUnit, Mockito, Testcontainers | Testcontainers는 MySQL 8.4 (§6.4) |
 | API 문서화 | (비어 있음) | 미정. 후보: SpringDoc OpenAPI, Spring REST Docs |
 | 성능 테스트 | k6 | |
 | 배포 | Docker Compose | nginx, app, mysql 세 컨테이너 **[제안, 미결정 10-9]** |
-| CI/CD | GitHub Actions | |
+| CI/CD | GitHub Actions | CI는 §7. 배포(CD)는 아직 없음 |
 | 클라우드 | 단일 VM 기반 배포 | |
-| 프론트엔드 | React, TypeScript | React는 **[확정] DEC-002** |
+| 프론트엔드 | React, TypeScript | React는 **[확정] DEC-002**. 아직 `frontend/` 없음 |
 
 12/9 회의에서 정한 것: 로컬 LLM 실행 환경은 팀원 간에 통일하지 않는다.
 
@@ -37,11 +38,12 @@
 | 항목 | 상태 |
 | --- | --- |
 | 기술 스택 (§1) | 팀 기술 스택 자료 |
-| Flyway로 스키마 관리, Hibernate `ddl-auto=validate` | **[확정]** API 명세 8.6 |
-| 시간대 Asia/Seoul (서버, JDBC, 컨테이너) | **[확정]** API 명세 0.1, 8.5 |
-| `local` 프로필에서만 `/dev/login` | **[확정]** API 명세 2장 |
-| 버전, 빌드 도구, 그룹·아티팩트, 포트, 디렉터리 구조 (§3, §4) | **[초기 설정안]** |
-| base package | **[미결정 10-12]** (초기 설정안 `com.recall`) |
+| Flyway로 스키마 관리, Hibernate `ddl-auto=validate` | **[확정]** API 명세 8.6. 적용함 |
+| 시간대 Asia/Seoul (서버 `Clock`, JDBC, 컨테이너) | **[확정]** API 명세 0.1, 8.5. 적용함 |
+| `local` 프로필에서만 `/dev/login` | **[확정]** API 명세 2장. `local` 프로필은 만들었고, 기능은 회원 담당(A)이 구현 |
+| 버전, 빌드 도구, 그룹·아티팩트, 포트, 디렉터리 구조, 의존성, 환경 변수 이름 (§3~§5) | **[초기 설정안]** 적용함 |
+| base package | **[미결정 10-12]** (초기 설정안 `com.recall`로 적용) |
+| Entity 방식 (domain Entity와 JPA Entity 분리 여부) | **[미결정 10-11]** 첫 Entity 작성 전에 정해야 함 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)) |
 | 프론트엔드 연결 방식 (Vite proxy, Nginx) | **[제안, 미결정 10-9]** |
 | API 문서화 도구, JWT 라이브러리 | 미정 |
 
@@ -49,82 +51,190 @@
 
 | 항목 | 값 | 상태와 메모 |
 | --- | --- | --- |
-| Java | 21 | 기술 스택 |
-| Spring Boot | 4.1.2 | **[초기 설정안]** Maven Central에 4.1.2와 최신 패치 4.1.3이 모두 있다(2026-12-10 확인). Spring Initializr의 4.1 계열 선택지는 4.1.3뿐이므로, 4.1.2로 하려면 생성 후 플러그인 버전을 바꾼다. 4.1.3 채택 여부는 초기화 PR에서 정한다 |
-| 빌드 도구 | Gradle (Kotlin DSL, `build.gradle.kts`) | **[초기 설정안]** |
-| MySQL | 8.4 LTS | **[초기 설정안]** 로컬(Docker), Testcontainers, 배포 이미지 모두 같은 버전 |
+| Java | 21 | 기술 스택. Gradle toolchain으로 지정 |
+| Spring Boot | 4.1.2 | **[초기 설정안]** 최신 패치는 4.1.3이다(Spring Initializr의 4.1 계열 선택지도 4.1.3). 4.1.3으로 올릴지는 초기화 PR 리뷰에서 정한다 |
+| 빌드 도구 | Gradle 9.9.3, Kotlin DSL (`build.gradle.kts`) | **[초기 설정안]** Wrapper 배포본 체크섬(`distributionSha256Sum`)을 고정했다 |
+| MySQL | 8.4 | **[초기 설정안]** 로컬(Docker Compose), Testcontainers 모두 `mysql:8.4` |
 | Group | `com.recall` | **[초기 설정안]** |
 | Artifact | `recall-learning` | **[초기 설정안]** 저장소 이름과 같음 |
-| Base package | `com.recall` | **[초기 설정안, 미결정 10-12]** 도메인 패키지는 `com.recall.user`, `com.recall.learning` 등. `com.recall.learning`으로 하면 `com.recall.learning.learning`이 되어 겹친다 |
+| Base package | `com.recall` | **[초기 설정안, 미결정 10-12]** 도메인 패키지는 `com.recall.user` 등. `com.recall.learning`으로 하면 `com.recall.learning.learning`이 되어 겹친다 |
 | Packaging | Jar | **[초기 설정안]** |
-| 인코딩 | UTF-8 | **[초기 설정안]** 소스, 리소스, 테스트 출력 |
-| 시간대 | Asia/Seoul | **[확정]** `Clock` 빈, `hibernate.jdbc.time_zone`, 컨테이너 `TZ` |
+| 인코딩 | UTF-8 | **[초기 설정안]** `JavaCompile` 인코딩 지정 |
+| 시간대 | Asia/Seoul | **[확정]** `global/config/ClockConfig`의 `Clock` 빈, `hibernate.jdbc.time_zone`, 컨테이너 `TZ` |
 | 백엔드 포트 | 8080 | **[초기 설정안]** API 명세 0.3과 같음 |
 | 프론트엔드 포트 | 5173 (Vite 기본) | **[초기 설정안]** |
-| 스키마 관리 | Flyway, `spring.jpa.hibernate.ddl-auto=validate` | **[확정]** |
+| 스키마 관리 | Flyway, `spring.jpa.hibernate.ddl-auto=validate` | **[확정]** 마이그레이션 위치 `classpath:db/migration` |
 
-### 3.1 초기 의존성 [초기 설정안]
+### 3.1 의존성 [초기 설정안]
 
-의존성 추가는 팀 협의 대상이므로 초기화 PR에서 목록을 확인받습니다.
+[`build.gradle.kts`](../build.gradle.kts)에 적용한 목록입니다. 의존성 추가·변경은 팀 협의 대상입니다. Spring Boot 4부터는 기능마다 starter와 테스트 starter가 나뉘어 있습니다.
 
-| 의존성 (Initializr id) | 이유 |
+| 의존성 | 이유 |
 | --- | --- |
-| Spring Web (`web`) | REST API |
-| Spring Security (`security`), OAuth2 Client (`oauth2-client`) | 소셜 로그인, JWT 필터 |
-| Spring Data JPA (`data-jpa`), MySQL Driver (`mysql`) | ORM, DB |
-| Flyway Migration (`flyway`) | 마이그레이션. MySQL용 Flyway 모듈이 함께 들어가는지 확인 |
-| Validation (`validation`) | `@Valid` 요청 검증 |
-| Testcontainers (`testcontainers`) | MySQL 통합 테스트 |
-| Lombok (`lombok`) | 명세 예시 코드(`BaseEntity`의 `@Getter`)가 사용. 채택 여부 확인 |
+| `spring-boot-starter-webmvc` | REST API (Spring Boot 4의 Spring Web) |
+| `spring-boot-starter-validation` | `@Valid` 요청 검증 |
+| `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-client` | 소셜 로그인, JWT 필터 기반 |
+| `spring-boot-starter-data-jpa`, `mysql-connector-j` | ORM, DB |
+| `spring-boot-starter-flyway`, `flyway-mysql` | 마이그레이션 (MySQL용 Flyway 모듈 포함) |
+| Lombok | 명세 예시 코드(`BaseEntity`의 `@Getter`)가 사용. **채택 여부는 리뷰에서 확인** |
+| 테스트: 위 starter별 `-test` starter, `spring-boot-testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-mysql` | 계층별 테스트, MySQL 통합 테스트 |
 
 정하지 않은 것: JWT 라이브러리(예: JJWT, Spring Security의 Nimbus JOSE), API 문서화 도구, Actuator 사용 여부.
 
 ## 4. 저장소 구조 [초기 설정안]
 
-백엔드와 프론트엔드를 한 저장소에 둡니다. 경로는 `.github/labeler.yml`의 영역 라벨 규칙(백엔드 `src/main/**`·`build.gradle*`, 프론트엔드 `frontend/**`)과 맞춘 것입니다.
+백엔드는 저장소 루트, 프론트엔드는 `frontend/`(아직 없음)에 둡니다. 경로는 `.github/labeler.yml`의 영역 라벨 규칙과 맞춘 것입니다.
 
 ```
 recall-learning/
-├─ build.gradle.kts, settings.gradle.kts, gradle/, gradlew   백엔드 (Gradle)
-├─ src/main/java/com/recall/...                              백엔드 코드 (ARCHITECTURE.md §2)
+├─ build.gradle.kts, settings.gradle.kts    Gradle 빌드 설정
+├─ gradlew, gradlew.bat, gradle/wrapper/    Gradle Wrapper (Gradle 설치 불필요)
+├─ compose.yaml                             로컬 개발용 MySQL 8.4
+├─ .env.example                             환경 변수 이름 (값 없음). 복사해서 .env로 사용
+├─ src/main/java/com/recall/
+│   ├─ RecallLearningApplication.java
+│   ├─ global/config/ClockConfig.java       Asia/Seoul Clock 빈
+│   └─ user, problemset, study, learning, meeting/
+│       └─ presentation, application, domain, infrastructure/   (ARCHITECTURE.md §2)
 ├─ src/main/resources/
-│   ├─ application.yml                                       공통 설정 (비밀값 없음)
-│   ├─ application-local.yml                                 local 프로필
-│   └─ db/migration/                                         Flyway (V1__...sql)
-├─ src/test/java/...
-├─ frontend/                                                 React + TypeScript (Vite)
-├─ docs/
-└─ .env.example                                              환경 변수 이름만 (값 없음)
+│   ├─ application.yml                      공통 설정 (비밀값 없음, 환경 변수로 받음)
+│   ├─ application-local.yml                local 프로필: .env를 읽음
+│   └─ db/migration/                        Flyway 마이그레이션 (아직 없음)
+├─ src/test/java/com/recall/
+│   ├─ TestcontainersConfiguration.java     테스트용 MySQL 8.4 컨테이너
+│   ├─ RecallLearningApplicationTests.java  환경 확인 테스트
+│   └─ TestRecallLearningApplication.java   Testcontainers MySQL로 앱 실행 (bootTestRun)
+├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
+├─ frontend/                                React + TypeScript (Vite), 아직 없음
+└─ docs/
 ```
 
-- 배포 프로필 이름(예: `prod`)과 Docker Compose 파일 위치는 배포 작업에서 정한다.
-- Flyway 기본 경로 `classpath:db/migration`을 그대로 쓴다.
+- 도메인 패키지에는 `package-info.java`만 있습니다. 클래스는 각 담당자가 [ARCHITECTURE.md](ARCHITECTURE.md)와 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)를 따라 추가합니다.
+- 배포 프로필 이름(예: `prod`)과 배포용 Docker Compose 파일은 배포 작업에서 정합니다. 루트의 `compose.yaml`은 로컬 개발용입니다.
 
 ## 5. 환경 변수
 
-비밀값은 저장소에 올리지 않고 환경 변수로 받습니다 ([CONVENTIONS.md §7](CONVENTIONS.md#7-민감정보), [AGENTS.md §8](../AGENTS.md#8-민감정보)). 저장소에는 값이 없는 `.env.example`만 둡니다. 이름은 **[초기 설정안]** 이며 초기화 PR에서 확정합니다.
+비밀값은 저장소에 올리지 않고 환경 변수로 받습니다 ([CONVENTIONS.md §7](CONVENTIONS.md#7-민감정보), [AGENTS.md §8](../AGENTS.md#8-민감정보)). 저장소에는 값이 없는 [`.env.example`](../.env.example)만 둡니다. 이름은 **[초기 설정안]** 입니다.
 
-| 변수 | 용도 | 근거 |
+| 변수 | 용도 | 읽는 곳 |
 | --- | --- | --- |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | MySQL 접속 | |
-| `JWT_SECRET` | HS256 서명 키 | API 명세 0.2 |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth | API 명세 2장 |
-| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | Naver OAuth | API 명세 2장 (우선순위 미결정 10-2) |
-| `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth | API 명세 2장 (우선순위 미결정 10-2) |
-| `SPRING_PROFILES_ACTIVE` | `local` 등 | `/dev/login`은 `local`에서만 |
-| `TZ` | `Asia/Seoul` (컨테이너) | API 명세 8.5 |
+| `SPRING_PROFILES_ACTIVE` | 실행 프로필. 로컬은 `local` | Spring. `./gradlew bootRun`은 값이 없으면 `local` |
+| `TZ` | `Asia/Seoul` | 컨테이너 |
+| `DB_URL` | 애플리케이션의 JDBC URL (예: `jdbc:mysql://localhost:3306/recall`) | `application.yml` |
+| `DB_USERNAME`, `DB_PASSWORD` | DB 사용자. 로컬 Compose가 이 사용자를 만든다 (`root` 불가) | `application.yml`, `compose.yaml` |
+| `DB_NAME`, `DB_PORT` | 로컬 DB 이름, 호스트 포트(기본 3306). `DB_URL`과 맞춘다 | `compose.yaml` |
+| `MYSQL_ROOT_PASSWORD` | 로컬 MySQL root 비밀번호 | `compose.yaml` |
+| `JWT_SECRET` | HS256 서명 키 (API 명세 0.2) | 아직 없음 (회원·인증 구현 때) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth (API 명세 2장) | 아직 없음 |
+| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | Naver OAuth (우선순위 미결정 10-2) | 아직 없음 |
+| `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth (우선순위 미결정 10-2) | 아직 없음 |
 
+- **`.env`를 읽는 방법:** Docker Compose는 같은 폴더의 `.env`를 자동으로 읽습니다. 애플리케이션은 `local` 프로필일 때 `application-local.yml`의 `spring.config.import: optional:file:.env[.properties]`로 읽습니다. 실행 위치(작업 디렉터리)가 프로젝트 루트여야 합니다.
+- **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다.
 - 토큰 수명(Access 30분, Refresh 14일)은 미결정 10-1이다. 정해지면 설정값으로 둔다.
 - 각 OAuth 제공자 콘솔에 돌아오는 주소를 등록해야 한다. 로컬 주소의 포트(8080 / 5173)는 [확인 필요 11-2](API_SPEC.md#11-문서-정리-중-발견한-확인-사항)이다.
 
 ## 6. 실행 방법
 
-프로젝트 초기화 PR에서 실제로 실행해 확인한 명령만 적습니다. (아직 없음)
+아래 명령은 초기화 작업에서 Windows(Git Bash) + Docker Desktop으로 실제 실행해 확인했습니다. macOS·Linux도 같은 명령입니다. Windows의 PowerShell·명령 프롬프트에서는 `./gradlew` 대신 `.\gradlew`를 씁니다.
 
-예정된 흐름:
+### 6.1 처음 한 번
 
-1. MySQL 8.4를 Docker로 띄운다 (Compose 파일은 초기화 작업에서 추가).
-2. `.env.example`을 복사해 로컬 값을 채운다. 이 파일은 커밋하지 않는다.
-3. `local` 프로필로 백엔드를 실행한다. Flyway가 스키마를 만들고, Hibernate는 `validate`로 확인한다.
-4. `frontend/`에서 Vite 개발 서버(5173)를 띄운다. `/api`, `/oauth2`, `/login/oauth2`, `/dev`는 8080으로 proxy한다 (**[제안, 미결정 10-9]**, [API_SPEC.md §0.3](API_SPEC.md#03-프론트엔드-연결)).
-5. 테스트: Testcontainers가 MySQL 컨테이너를 띄우므로 Docker가 실행 중이어야 한다.
+```bash
+cp .env.example .env
+# .env에서 DB_USERNAME(root 제외), DB_PASSWORD, MYSQL_ROOT_PASSWORD를 채운다
+```
+
+### 6.2 로컬 MySQL
+
+```bash
+docker compose up -d --wait     # MySQL 8.4 실행, healthy가 될 때까지 기다림
+docker compose ps               # 상태 확인
+docker compose down             # 중지 (데이터 유지)
+docker compose down -v          # 중지하고 데이터까지 삭제 (DB를 처음부터 다시 만들 때)
+```
+
+데이터는 Docker 볼륨 `recall-learning_mysql-data`에 남습니다. 마이그레이션 파일을 고쳐서 Flyway 체크섬 오류가 나면 `down -v`로 DB를 새로 만듭니다.
+
+### 6.3 애플리케이션
+
+```bash
+./gradlew bootRun               # local 프로필, http://localhost:8080
+```
+
+- 정상이면 로그에 `The following 1 profile is active: "local"`, Flyway `Successfully validated`, `Tomcat started on port 8080`이 나옵니다.
+- 아직 보안 설정이 없어 Spring Security 기본값으로 모든 요청이 `401`입니다. 회원·인증 담당(A)이 보안 설정을 추가하면 바뀝니다.
+- 8080을 다른 프로그램이 쓰고 있으면 `./gradlew bootRun --args='--server.port=18080'`처럼 포트를 바꿔 실행합니다.
+- IntelliJ에서 실행할 때: Run Configuration의 Active profiles에 `local`, Working directory는 프로젝트 루트.
+- 로컬 MySQL 없이 띄우려면 `./gradlew bootTestRun` (Testcontainers MySQL 사용, 종료하면 데이터가 사라짐).
+
+### 6.4 빌드와 테스트
+
+```bash
+./gradlew build                 # 컴파일 + 테스트 + jar
+./gradlew test                  # 테스트만
+```
+
+- 테스트는 Testcontainers가 `mysql:8.4` 컨테이너를 띄우므로 **Docker가 실행 중이어야** 합니다. 처음에는 이미지를 받느라 1분 정도 걸립니다.
+- DB가 필요한 테스트는 `@Import(TestcontainersConfiguration.class)`를 붙입니다. 테스트 클래스마다 설정이 같으면 Spring 컨텍스트와 컨테이너를 다시 쓰므로 빨라집니다.
+- 날짜가 걸린 규칙은 고정된 `Clock`으로 테스트합니다 ([CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)).
+- 실패한 테스트 보고서: `build/reports/tests/test/index.html`
+
+### 6.5 Flyway 마이그레이션
+
+- 위치: `src/main/resources/db/migration/`. 파일 이름은 Flyway 규칙 `V<버전>__<설명>.sql` (밑줄 두 개)을 따릅니다.
+- 마이그레이션 담당은 C입니다 ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)). 세 명이 동시에 파일을 추가할 때 버전 번호가 겹치지 않게 하는 규칙은 C가 첫 마이그레이션 PR에서 정합니다.
+- 이미 `main`에 병합된 마이그레이션 파일은 고치지 않고 새 버전 파일을 추가합니다.
+- `ddl-auto=validate`이므로 Entity와 테이블이 맞지 않으면 애플리케이션과 테스트가 시작되지 않습니다. Entity를 추가하는 PR에 해당 테이블의 마이그레이션이 함께 있어야 합니다.
+
+## 7. CI
+
+[`.github/workflows/backend-ci.yml`](../.github/workflows/backend-ci.yml)이 모든 PR과 `main` Push에서 `./gradlew build`(테스트 포함)를 실행합니다.
+
+- GitHub 호스트 러너(ubuntu)의 Docker로 Testcontainers MySQL을 띄웁니다. 비밀값은 쓰지 않습니다.
+- Gradle Wrapper jar 체크섬을 Gradle 공식 값과 비교하고, 의존성은 `actions/setup-java`의 Gradle 캐시로 재사용합니다. 저장소 Actions 정책상 GitHub 소유 action(`actions/*`)만 쓸 수 있습니다.
+- 실패하면 PR의 Checks 탭에서 로그를 보고, Artifacts의 `test-reports`에서 테스트 보고서를 받습니다.
+- 같은 PR에 새 커밋을 Push하면 이전 실행은 취소됩니다.
+- CI 통과를 병합 조건으로 강제하려면 Ruleset에 필수 상태 체크(`빌드와 테스트`)를 추가해야 합니다. 저장소 설정 변경이라 팀이 정합니다 ([CONVENTIONS.md §4](CONVENTIONS.md#4-병합-정책과-강제-수준)).
+
+## 8. 온보딩
+
+### 8.1 공통 준비
+
+| 준비 | 확인 방법 |
+| --- | --- |
+| JDK 21 | `java -version`이 21. Gradle toolchain도 21을 찾아야 하므로 IntelliJ의 Gradle JVM도 21로 둔다 |
+| Docker Desktop (또는 호환 엔진) | `docker info`가 오류 없이 나옴. Testcontainers와 로컬 MySQL에 필요 |
+| Git, GitHub CLI(선택) | `gh auth status`. AI로 Issue·PR을 다룰 때 필요 |
+| IntelliJ IDEA (권장) | Lombok 플러그인과 Annotation Processing 켜기 |
+
+Gradle은 따로 설치하지 않습니다. `./gradlew`가 맞는 버전을 받습니다.
+
+### 8.2 첫 실행 순서
+
+1. 저장소를 받고 §6.1~§6.4를 따라 `docker compose up -d --wait`, `./gradlew build`, `./gradlew bootRun`이 되는지 확인한다.
+2. 협업 규칙을 읽는다: [CONVENTIONS.md](CONVENTIONS.md) (Issue → 브랜치 → PR → 리뷰 → Squash merge), AI를 쓴다면 [AGENTS.md](../AGENTS.md).
+3. 자기 도메인 문서를 읽는다: [API_SPEC.md](API_SPEC.md)의 담당 API, [ARCHITECTURE.md](ARCHITECTURE.md) §4(계층 규칙)·§6(도메인 간 계약), [ERD.md](ERD.md)의 담당 테이블, [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)의 파일 목록.
+4. 작업은 Issue를 만들고 `<type>/<이슈번호>-<설명>` 브랜치에서 시작한다.
+
+### 8.3 코드 작성 전에 팀이 정할 것
+
+첫 Entity·API 코드를 쓰기 전에 아래가 정해져야 합니다 ([API_SPEC.md §10](API_SPEC.md#10-정할-것)).
+
+- **[미결정 10-11]** Entity 방식: 정해지기 전에는 Entity 클래스를 만들지 않는다.
+- **[미결정 10-12]** base package: 지금은 `com.recall`. 바꾸면 패키지 이동이 필요하므로 코드가 늘기 전에 정한다.
+- **[미결정 10-13]** 파일명 규칙 중 제안 항목.
+- 공통 오류 응답과 `BaseEntity`, 보안 설정의 담당과 일정 (아래 표).
+
+### 8.4 역할별 시작점
+
+역할과 소유 데이터는 [ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)을 따릅니다. 다른 도메인의 패키지는 고치지 않고, 필요한 기능은 상대 도메인의 계약(application 계층)으로 요청합니다. 계약 목록과 이름(**[제안]**)은 [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)에 있습니다.
+
+| 역할 | 패키지 | 먼저 할 일 | 다른 역할이 기다리는 것 |
+| --- | --- | --- | --- |
+| A. 회원 및 문제집 | `user`, `problemset`, `global`의 공통 예외 | 보안 설정(`SecurityConfig`), 공통 오류 응답·예외, `local` 프로필 `/dev/login`, OAuth·JWT 환경 변수(§5)를 설정에 연결 | 공통 오류 응답, 로그인 사용자 id를 꺼내는 방법, `/dev/login` (B·C의 API 테스트에 필요), 계약 `QuestionReader`·`QuestionWriter`·`ProblemSetWriter` |
+| B. 개인 학습 및 복습 | `learning` | 풀이 기록·복습 상태 도메인 규칙과 단위 테스트(고정 `Clock`) | 계약 `LearningStatReader`·`ReviewScheduleWriter` (C의 meeting이 사용) |
+| C. 스터디 및 모임 | `study`, `meeting`, Flyway 마이그레이션 | 첫 마이그레이션과 버전 규칙(§6.5), 스터디 구성원 확인 계약 | 테이블 마이그레이션(모든 Entity가 필요), 계약 `StudyAccessReader`(모든 도메인이 사용)와 `OpenRangeReader` 구현(B가 사용) |
+
+- 보안 설정이 들어오기 전에도 컨트롤러 테스트는 `spring-security-test`의 `@WithMockUser` 등으로 작성할 수 있습니다.
+- `global`의 공통 예외를 제외한 나머지(`BaseEntity`, `JpaAuditingConfig` 등)의 담당은 아직 정하지 않았습니다 (API 명세 8.3).
