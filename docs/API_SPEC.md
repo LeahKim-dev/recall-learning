@@ -702,7 +702,9 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 ## 10. 정할 것
 
-원본 명세의 미결정 목록입니다(다음 회의 12/11). 이 문서에서 임의로 확정하지 않습니다. 결정되면 해당 표기를 **[확정]** 으로 바꾸고 이 표에 결과를 적습니다.
+원본 명세의 미결정 목록입니다(다음 회의 12/11). 이 문서에서 임의로 확정하지 않습니다. 결정되면 관련 문서 본문에 반영하고 이 표에서 뺍니다.
+
+결정되어 반영한 항목: 10-12 base package `com.recall` ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)), 10-13 파일명 규칙 ([CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)), 10-14 문제집 보관 관계는 A가 `problem_set.study_id`로 관리 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
 
 | 번호 | 정할 것 | 명세의 제안 | 상태 |
 | --- | --- | --- | --- |
@@ -717,13 +719,10 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 10-9 | React와 API를 잇는 방식. 다른 주소로 띄우면 CORS 설정과 쿠키 설정이 달라진다 (0.2) | 개발은 Vite proxy, 배포는 Nginx로 한 주소에 묶음 | 미결정 |
 | 10-10 | 토큰을 담는 곳 | Access Token은 프론트엔드 메모리, Refresh Token은 HttpOnly 쿠키 | 미결정 |
 | 10-11 | Entity 방식 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)). 개발 착수(12/11) 전에 정해야 첫 Entity 코드를 쓸 수 있다 | 두 방식을 모두 적어 둠 | 미결정 |
-| 10-12 | base package 이름 (12/9 회의 미결정). `com.recall.learning`으로 하면 학습 도메인이 `com.recall.learning.learning`이 되어 겹친다 | 없음 (초기 설정안: `com.recall`, [DEVELOPMENT_SETUP.md §3](DEVELOPMENT_SETUP.md#3-초기-설정안)) | 미결정 |
-| 10-13 | DTO 외 파일명 세부 기준 (12/9 회의 미결정) | [CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙) 표 | 미결정 |
-| 10-14 | 문제집 보관 관계를 누가 가질지 | 명세 최신본: A가 `problem_set.study_id`로 관리 | **[확정]** 12/9 결정: A(problemset)가 `problem_set.study_id`로 관리 |
 
 ## 11. 문서 정리 중 발견한 확인 사항
 
-공식 문서로 옮기면서 찾은 불일치와 누락입니다. 임의로 고치지 않고 표시만 했습니다.
+공식 문서로 옮기면서 찾은 불일치와 누락입니다. 임의로 고치지 않고 표시만 하며, 정해지면 본문에 반영하고 이 표에서 뺍니다.
 
 | 번호 | 내용 | 관련 위치 |
 | --- | --- | --- |
@@ -733,6 +732,4 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 11-4 | `GET /api/learning/questions/{id}` 응답 `type`의 값 목록이 없다 (`REVIEW` 외) | §6 |
 | 11-5 | `meetingDate`는 "오늘 이후" — 오늘 포함 여부와 위반 시 오류 코드(`VALIDATION_ERROR`로 볼지)가 없다 | §5 |
 | 11-6 | P1 API 4개(`invite-code`, `members/me` 탈퇴, 지난 모임 목록, 모임 상세)의 요청·응답 본문이 없다 | §3, §5 |
-| 11-7 | **[확정]** 문제집 보관 관계(10-14): 12/9에 A 관리로 확정되었고 역할 분담 문서도 수정되었다 (PR #5 리뷰에서 확인) | §10, [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약) |
-| 11-8 | 명세 사본이 두 가지다. 최신본에만 `problem_set.in_use`, `ProblemSetWriter`(markInUse/unmarkInUse), 관련 검증 3건, 10-14 처리 내용이 있다. **[확정]** 이 문서가 기준으로 삼은 최신본이 정본이다 (PR #5 리뷰에서 확인) | §4, §5, §9, [ERD.md](ERD.md) |
 | 11-9 | 구성원 닉네임 조회 계약이 없다. 스터디 구성원 목록, 보관함 `uploaderNickname`, 학습 현황 `members[].nickname`에 user의 닉네임이 필요하다 | §3, §4, §5, [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약) |

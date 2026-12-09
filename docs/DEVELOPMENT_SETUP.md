@@ -31,7 +31,7 @@
 | 클라우드 | 단일 VM 기반 배포 | |
 | 프론트엔드 | React, TypeScript | React는 **[확정] DEC-002**. 아직 `frontend/` 없음 |
 
-12/9 회의에서 정한 것: 로컬 LLM 실행 환경은 팀원 간에 통일하지 않는다.
+로컬 LLM 실행 환경은 팀원 간에 통일하지 않습니다.
 
 ## 2. 결정 상태 요약
 
@@ -42,7 +42,7 @@
 | 시간대 Asia/Seoul (서버 `Clock`, JDBC, 컨테이너) | **[확정]** API 명세 0.1, 8.5. 적용함 |
 | `local` 프로필에서만 `/dev/login` | **[확정]** API 명세 2장. `local` 프로필은 만들었고, 기능은 회원 담당(A)이 구현 |
 | 버전, 빌드 도구, 그룹·아티팩트, 포트, 디렉터리 구조, 의존성, 환경 변수 이름 (§3~§5) | **[초기 설정안]** 적용함 |
-| base package | **[미결정 10-12]** (초기 설정안 `com.recall`로 적용) |
+| base package `com.recall` | 정함 ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)). 적용함 |
 | Entity 방식 (domain Entity와 JPA Entity 분리 여부) | **[미결정 10-11]** 첫 Entity 작성 전에 정해야 함 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)) |
 | 프론트엔드 연결 방식 (Vite proxy, Nginx) | **[제안, 미결정 10-9]** |
 | API 문서화 도구, JWT 라이브러리 | 미정 |
@@ -57,7 +57,7 @@
 | MySQL | 8.4 | **[초기 설정안]** 로컬(Docker Compose), Testcontainers 모두 `mysql:8.4` |
 | Group | `com.recall` | **[초기 설정안]** |
 | Artifact | `recall-learning` | **[초기 설정안]** 저장소 이름과 같음 |
-| Base package | `com.recall` | **[초기 설정안, 미결정 10-12]** 도메인 패키지는 `com.recall.user` 등. `com.recall.learning`으로 하면 `com.recall.learning.learning`이 되어 겹친다 |
+| Base package | `com.recall` | 정함. 도메인 패키지는 `com.recall.user` 등 |
 | Packaging | Jar | **[초기 설정안]** |
 | 인코딩 | UTF-8 | **[초기 설정안]** `JavaCompile` 인코딩 지정 |
 | 시간대 | Asia/Seoul | **[확정]** `global/config/ClockConfig`의 `Clock` 빈, `hibernate.jdbc.time_zone`, 컨테이너 `TZ` |
@@ -216,14 +216,13 @@ Gradle은 따로 설치하지 않습니다. `./gradlew`가 맞는 버전을 받�
 2. 협업 규칙을 읽는다: [CONVENTIONS.md](CONVENTIONS.md) (Issue → 브랜치 → PR → 리뷰 → Squash merge), AI를 쓴다면 [AGENTS.md](../AGENTS.md).
 3. 자기 도메인 문서를 읽는다: [API_SPEC.md](API_SPEC.md)의 담당 API, [ARCHITECTURE.md](ARCHITECTURE.md) §4(계층 규칙)·§6(도메인 간 계약), [ERD.md](ERD.md)의 담당 테이블, [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)의 파일 목록.
 4. 작업은 Issue를 만들고 `<type>/<이슈번호>-<설명>` 브랜치에서 시작한다.
+5. AI로 Issue를 만들면 AI가 우선순위(P0/P1/P2)를 판단해 지정하고 근거를 보고한다. 직접 정하고 싶으면 요청에 적는다. 기준은 [CONVENTIONS.md §6](CONVENTIONS.md#6-github-projects).
 
 ### 8.3 코드 작성 전에 팀이 정할 것
 
 첫 Entity·API 코드를 쓰기 전에 아래가 정해져야 합니다 ([API_SPEC.md §10](API_SPEC.md#10-정할-것)).
 
 - **[미결정 10-11]** Entity 방식: 정해지기 전에는 Entity 클래스를 만들지 않는다.
-- **[미결정 10-12]** base package: 지금은 `com.recall`. 바꾸면 패키지 이동이 필요하므로 코드가 늘기 전에 정한다.
-- **[미결정 10-13]** 파일명 규칙 중 제안 항목.
 - 공통 오류 응답과 `BaseEntity`, 보안 설정의 담당과 일정 (아래 표).
 
 ### 8.4 역할별 시작점

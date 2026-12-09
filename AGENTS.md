@@ -28,10 +28,11 @@
 | 확정 | 미확정 (임의로 결정하지 않음) |
 | --- | --- |
 | Issue → 브랜치 → PR → 리뷰 → Squash merge 흐름 | 서비스 세부 기획과 도메인 정책 |
-| 브랜치·커밋·PR 형식 (CONVENTIONS.md) | base package 이름, Entity 방식 (API 명세 §10) |
+| 브랜치·커밋·PR 형식 (CONVENTIONS.md) | Entity 방식 등 API 명세 §10에 남은 항목 |
 | 라벨 체계 | API·ERD 문서에서 [제안]·[미결정]으로 표시한 항목 |
 | 저장소 공개(Public) | 기술 스택 세부 버전과 라이브러리 선택 ([초기 설정안]) |
-| 도메인별 4계층 패키지 구조, DTO 이름에 `DTO` 접미사 없음 (12/9 회의) | Priority 필드 운영 방식 |
+| 패키지 구조(base package `com.recall`, 도메인별 4계층)와 파일명 규칙 (ARCHITECTURE.md, CODE_CONVENTIONS.md) | |
+| Issue Priority 판단 기준 (CONVENTIONS.md §6) | |
 
 미확정 항목이 작업에 필요하면 선택지와 장단점을 정리해 제시하고, 결정은 사람에게 맡깁니다. 임시 가정을 두었다면 PR에 명시합니다.
 
@@ -42,7 +43,12 @@
 
 ### AI가 승인 없이 수행하는 일 (승인된 범위 안에서)
 - 기존 Issue 검색과 중복 확인, Issue 생성·본문 수정 (`.github/ISSUE_TEMPLATE/` 형식 유지, 템플릿에 맞는 Issue Type 지정, 제목 접두사 없음)
-- 담당자·라벨·Projects 상태 관리. 우선순위는 요청이나 Issue에 정해진 값을 설정하고, 정해지지 않았으면 비워 두고 제안합니다
+- 담당자·라벨·Projects 상태 관리
+- Issue Priority 지정. Issue를 만들 때 [CONVENTIONS.md §6](docs/CONVENTIONS.md#6-github-projects)의 기준으로 P0/P1/P2를 판단해 지정합니다
+  - 사용자가 Priority를 정해 주면 그 값을 씁니다
+  - 팀원이 이미 지정한 Priority는 바꾸지 않습니다. 바꿀 필요가 있어 보이면 근거와 함께 제안만 합니다
+  - 판단 근거가 부족하면 지정하기 전에 사용자에게 확인합니다
+  - 지정한 뒤 Priority 값을 다시 조회해 실제로 설정됐는지 확인하고, 값과 근거를 보고합니다
 - 브랜치 생성과 관리, 코드·문서 작성과 수정, 관련 공식 문서 갱신
 - 테스트 실행과 결과 분석
 - 커밋과 Push (작업 브랜치에만)
