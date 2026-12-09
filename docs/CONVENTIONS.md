@@ -104,15 +104,22 @@ AI 요청 예시:
 
 ## 4. 병합 정책과 강제 수준
 
-공개 저장소는 GitHub Free에서도 브랜치 보호·Ruleset을 쓸 수 있습니다. 다만 아직 설정하지 않았으므로 현재는 아래 규칙 대부분을 **수동으로 준수**합니다.
+기본 브랜치(`main`)에는 저장소 Ruleset **Protect main**이 적용되어 있습니다(Active, 우회 허용 대상 없음).
+아래 표의 "강제"는 GitHub 설정이 막는 규칙, "수동 준수"는 팀원이 직접 지키는 규칙입니다.
 
-| 규칙 | 현재 상태 | 비고 |
+| 규칙 | 현재 상태 | 적용 위치 |
 | --- | --- | --- |
-| Squash merge만 허용 | ✅ 저장소 설정으로 강제 | merge commit / rebase merge 비활성 |
-| 병합 후 브랜치 자동 삭제 | ✅ 저장소 설정으로 강제 | |
-| main 직접 Push 금지 | ⚠️ 수동 준수 | Ruleset 설정 시 강제 가능 (추후 설정) |
-| 작성자 외 1명 이상 승인 | ⚠️ 수동 준수 | Ruleset 설정 시 강제 가능 (추후 설정) |
-| 테스트 통과 후 병합 | ⚠️ 수동 준수 | 테스트 CI 도입 후 필수 상태 체크로 강제 가능 |
+| PR 없이 main에 Push 금지 | ✅ 강제 | Ruleset: Require a pull request before merging |
+| 작성자 외 1명 이상 승인 | ✅ 강제 | Ruleset: 필수 승인 1명 (작성자 본인 승인은 인정되지 않음) |
+| 새 커밋 Push 시 기존 승인 무효화 | ✅ 강제 | Ruleset: Dismiss stale approvals |
+| 리뷰 대화 모두 해결 후 병합 | ✅ 강제 | Ruleset: Require conversation resolution |
+| Squash merge만 허용 | ✅ 강제 | Ruleset 허용 병합 방식 + 저장소 설정 |
+| 선형 이력 유지 | ✅ 강제 | Ruleset: Require linear history |
+| main 강제 Push·삭제 금지 | ✅ 강제 | Ruleset: Block force pushes / Restrict deletions |
+| 병합 후 브랜치 자동 삭제 | ✅ 강제 | 저장소 설정 |
+| 테스트 통과 후 병합 | ⚠️ 수동 준수 | 테스트 CI가 없어 필수 상태 체크 미설정. CI 도입 후 Ruleset에 추가 가능 |
+
+Ruleset 변경은 팀 협의 대상([AGENTS.md §7](../AGENTS.md#7-중요-정책-변경은-팀-협의))이며, 바뀌면 이 표도 함께 수정합니다.
 
 ## 5. 라벨
 
@@ -136,7 +143,7 @@ AI 요청 예시:
 - 자동 추가 워크플로는 활성화되어 있습니다. 지정된 저장소에서 필터에 맞는 Issue나 PR이 생성·갱신될 때 등록 대상이 됩니다.
 - 자동 상태 변경은 이 Project에 등록된 항목이 해당 워크플로의 조건을 충족할 때 적용됩니다. 등록 시 `Backlog`, 종료·병합 시 `Done`으로 이동하는지는 Project의 **Workflows** 화면에서 대상 항목·조건·목표 상태를 확인하고 실제 항목으로 검증합니다.
 - Issue와 PR은 같은 Project에 등록하고 `Issues` / `Pull Requests` View로 나누어 봅니다.
-- Priority는 P0(필수·선행) / P1(중요) / P2(선택)로 운영할 예정입니다. (필드 옵션 설정은 별도 작업)
+- Priority는 Organization Issue field `Priority`의 P0(필수·선행) / P1(중요) / P2(선택)로 관리합니다. Project의 Priority는 이 필드와 연결되어 있어 같은 값을 보여 줍니다.
 
 ## 7. 민감정보
 
