@@ -1,7 +1,6 @@
 name: "✨ 기능"
 description: 새 기능 추가 (범위와 완료 조건은 사람이 정합니다)
-title: "[FEAT] "
-labels: ["feature"]
+type: Feature
 body:
   - type: markdown
     attributes:
