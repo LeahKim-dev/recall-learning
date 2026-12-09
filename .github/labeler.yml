@@ -34,6 +34,7 @@ infra:
   - changed-files:
       - any-glob-to-any-file:
           - ".github/**"
+          - ".claude/**"
           - "scripts/**"
           - "**/Dockerfile"
           - "docker-compose*.yml"
