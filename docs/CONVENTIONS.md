@@ -95,7 +95,7 @@ AI 요청 예시:
 
 ## 4. 병합 정책과 강제 수준
 
-기본 브랜치(`main`)에는 저장소 Ruleset **Protect main**이 적용되어 있습니다(Active, 우회 허용 대상 없음).
+기본 브랜치(`main`)에는 저장소 Ruleset **Protect main**이 적용되어 있습니다(Active, 우회 허용 대상: Organization 관리자, PR을 통한 병합만).
 아래 표의 "강제"는 GitHub 설정이 막는 규칙, "수동 준수"는 팀원이 직접 지키는 규칙입니다.
 
 | 규칙 | 현재 상태 | 적용 위치 |
@@ -108,9 +108,25 @@ AI 요청 예시:
 | 선형 이력 유지 | ✅ 강제 | Ruleset: Require linear history |
 | main 강제 Push·삭제 금지 | ✅ 강제 | Ruleset: Block force pushes / Restrict deletions |
 | 병합 후 브랜치 자동 삭제 | ✅ 강제 | 저장소 설정 |
-| 테스트 통과 후 병합 | ⚠️ 수동 준수 | 백엔드 CI(`Backend CI` / `빌드와 테스트`)가 PR마다 실행되지만 Ruleset 필수 상태 체크는 미설정. 설정하면 강제 가능 ([DEVELOPMENT_SETUP.md §7](DEVELOPMENT_SETUP.md#7-ci)) |
+| 테스트 통과 후 병합 | ✅ 강제 | Ruleset: Require status checks — `빌드와 테스트` (Backend CI, [DEVELOPMENT_SETUP.md §7](DEVELOPMENT_SETUP.md#7-ci)) |
+| main 병합 후 CI 실행 | ✅ 자동 | Backend CI가 `main` Push마다 실행 |
+| 병합 전 최신 main 반영 | ⚠️ 수동 준수 (공통 변경만) | Ruleset의 Require branches to be up to date는 끔. 아래 "병합 전후 확인"에 해당하는 PR만 반영 |
+| main CI 실패 시 수정 우선 | ⚠️ 수동 준수 | 아래 "병합 전후 확인" |
 
 Ruleset 변경은 팀 협의 대상([AGENTS.md §7](../AGENTS.md#7-중요-정책-변경은-팀-협의))이며, 바뀌면 이 표도 함께 수정합니다.
+우회 허용 대상(Organization 관리자)은 필수 승인과 CI 없이도 병합할 수 있으므로, 긴급한 경우가 아니면 쓰지 않습니다.
+
+### 병합 전후 확인
+
+- **공통 변경은 병합 전에 최신 `main`을 반영하고 다시 검증합니다.** 공통 변경은 다음 파일을 바꾸는 PR입니다.
+  - 공통 코드: `global/`, `build.gradle.kts`, `src/main/resources/application*.yml`
+  - API 계약: 다른 도메인이 부르는 계약(application의 `*Reader`·`*Writer`·`OpenRangeReader`), [API_SPEC.md](API_SPEC.md)의 요청·응답·오류 코드
+  - DB 스키마: `src/main/resources/db/migration/`
+- 반영은 `git merge origin/main` 또는 PR 화면의 **Update branch**로 합니다. rebase와 강제 Push는 하지 않습니다.
+- 재검증은 반영한 커밋에서 CI(`빌드와 테스트`)가 다시 통과하는 것으로 확인하고, PR에 반영 사실을 적습니다. 리뷰 승인 뒤에 반영해 새 커밋이 생기면 승인이 무효화되므로 다시 승인을 받습니다.
+- **`main` 병합 뒤에도 CI가 실행됩니다.** `main`의 CI가 실패하면 다른 PR 병합보다 오류 해결을 먼저 합니다.
+  - 실패를 일으킨 PR 작성자가 바로 수정 PR을 올리고, 빨리 고칠 수 없으면 원인 PR을 되돌리는(revert) PR을 올립니다.
+  - 수정이 병합되어 `main` CI가 다시 통과할 때까지 다른 PR은 병합하지 않습니다.
 
 ## 5. Issue Type과 라벨
 

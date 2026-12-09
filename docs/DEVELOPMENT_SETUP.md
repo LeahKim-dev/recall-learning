@@ -195,7 +195,9 @@ docker compose down -v          # 중지하고 데이터까지 삭제 (DB를 처
 - Gradle Wrapper jar 체크섬을 Gradle 공식 값과 비교하고, 의존성은 `actions/setup-java`의 Gradle 캐시로 재사용합니다. 저장소 Actions 정책상 GitHub 소유 action(`actions/*`)만 쓸 수 있습니다.
 - 실패하면 PR의 Checks 탭에서 로그를 보고, Artifacts의 `test-reports`에서 테스트 보고서를 받습니다.
 - 같은 PR에 새 커밋을 Push하면 이전 실행은 취소됩니다.
-- CI 통과를 병합 조건으로 강제하려면 Ruleset에 필수 상태 체크(`빌드와 테스트`)를 추가해야 합니다. 저장소 설정 변경이라 팀이 정합니다 ([CONVENTIONS.md §4](CONVENTIONS.md#4-병합-정책과-강제-수준)).
+- `빌드와 테스트`는 Ruleset 필수 상태 체크라서 통과해야 병합할 수 있습니다. 최신 `main` 반영은 강제하지 않으며, 공통 코드·API 계약·DB 스키마를 바꾸는 PR만 반영 후 다시 검증합니다.
+- `main`에 병합된 뒤에도 실행됩니다. `main`의 CI가 실패하면 다른 PR 병합보다 수정이 먼저입니다.
+- 위 규칙의 상세 내용: [CONVENTIONS.md §4](CONVENTIONS.md#병합-전후-확인)
 
 ## 8. 온보딩
 
