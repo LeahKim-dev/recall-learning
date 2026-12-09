@@ -1,7 +1,7 @@
 # recall-learning
 공개 문제집 기반 인출 학습 서비스
 
-> 서비스 세부 기획과 기술 설계는 아직 확정 전입니다. 확정된 개발 명세만 이 저장소에 기록합니다.
+> 개발 문서는 항목마다 **확정 / 제안 / 미결정**을 구분해 적습니다. 미결정 항목은 [API 명세 §10](docs/API_SPEC.md#10-정할-것)에 모아 둡니다.
 
 ## 개요
 
@@ -9,7 +9,7 @@
 | --- | --- |
 | 개발 기간 | 2026.12.09 ~ 2026.12.17 |
 | 팀 | 백엔드 개발자 3명 |
-| 예상 기술 스택 | Java 21, Spring Boot, Spring Data JPA, MySQL (확정 전) |
+| 기술 스택 | Java 21, Spring Boot, Spring Data JPA, MySQL, React ([상세](docs/DEVELOPMENT_SETUP.md#1-기술-스택)) |
 | 작업 보드 | [GitHub Projects — Recall Learning](https://github.com/orgs/recall-dev-team/projects/1) |
 
 ## 정보는 어디에 있나요
@@ -24,6 +24,16 @@
 | GitHub Projects | 작업 상태, 담당자, 우선순위, 일정 |
 
 이 저장소는 **공개 저장소**입니다. Notion 링크, 회의록 원문, 개인 연락처, 비밀번호·API 키 등 민감정보를 커밋하거나 Issue/PR에 적지 않습니다.
+
+## 개발 문서
+
+| 문서 | 내용 |
+| --- | --- |
+| [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md) | 기술 스택, 초기 설정안, 환경 변수, 실행 방법 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 패키지 구조, 계층 규칙, 의존 방향, 도메인 간 계약 |
+| [docs/CODE_CONVENTIONS.md](docs/CODE_CONVENTIONS.md) | 파일명 규칙, 도메인별 파일 구성, 테스트 |
+| [docs/API_SPEC.md](docs/API_SPEC.md) | API 요청·응답, 오류 코드, 검증 계획, 미결정 목록 |
+| [docs/ERD.md](docs/ERD.md) | 엔티티, ERD, 고유 제약, 인덱스 |
 
 ## 협업 문서
 

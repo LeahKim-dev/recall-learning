@@ -6,7 +6,7 @@
 ## 1. 프로젝트 목표
 
 - 공개 문제집 기반 인출 학습 서비스를 백엔드 개발자 3명이 2026.12.09 ~ 2026.12.17에 개발합니다.
-- 예상 기술 스택: Java 21, Spring Boot, Spring Data JPA, MySQL (확정 전).
+- 기술 스택과 초기 설정: [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md). 버전·라이브러리 중 **[초기 설정안]** 표시는 팀 확인 전입니다.
 - AI는 사람의 작업을 보조합니다. 범위 결정, 설계 판단, 최종 리뷰와 병합은 사람이 합니다.
 
 ## 2. 문서 위치와 우선순위
@@ -17,7 +17,9 @@
 2. Issue 본문의 작업 범위·완료 조건
 3. [docs/CONVENTIONS.md](docs/CONVENTIONS.md) — 브랜치·커밋·PR·라벨·병합 규칙의 정본
 4. 이 파일(AGENTS.md)
-5. 저장소에 커밋된 확정 개발 명세와 기존 코드
+5. 저장소에 커밋된 개발 명세와 기존 코드
+   - [docs/API_SPEC.md](docs/API_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ERD.md](docs/ERD.md), [docs/CODE_CONVENTIONS.md](docs/CODE_CONVENTIONS.md), [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md)
+   - 문서의 **[확정]** 항목만 따르고, **[제안]**·**[미결정]**·**[확인 필요]** 항목은 임의로 확정하지 않습니다.
 
 서비스 기획, 의사결정, 일정, 회의록은 Notion(비공개)에 있습니다. AI가 접근할 수 없으면 추측하지 말고 사용자에게 필요한 내용을 요청합니다.
 
@@ -26,10 +28,10 @@
 | 확정 | 미확정 (임의로 결정하지 않음) |
 | --- | --- |
 | Issue → 브랜치 → PR → 리뷰 → Squash merge 흐름 | 서비스 세부 기획과 도메인 정책 |
-| 브랜치·커밋·PR 형식 (CONVENTIONS.md) | 패키지 구조, 모듈 구성 |
-| 라벨 체계 | API 설계, DB 스키마 |
-| 저장소 공개(Public) | 기술 스택 세부 버전과 라이브러리 선택 |
-| | 담당 도메인 분배, Priority 필드 운영 방식 |
+| 브랜치·커밋·PR 형식 (CONVENTIONS.md) | base package 이름, Entity 방식 (API 명세 §10) |
+| 라벨 체계 | API·ERD 문서에서 [제안]·[미결정]으로 표시한 항목 |
+| 저장소 공개(Public) | 기술 스택 세부 버전과 라이브러리 선택 ([초기 설정안]) |
+| 도메인별 4계층 패키지 구조, DTO 이름에 `DTO` 접미사 없음 (12/9 회의) | Priority 필드 운영 방식 |
 
 미확정 항목이 작업에 필요하면 선택지와 장단점을 정리해 제시하고, 결정은 사람에게 맡깁니다. 임시 가정을 두었다면 PR에 명시합니다.
 
