@@ -1,0 +1,40 @@
+# 바뀐 파일 경로를 보고 PR에 영역 라벨을 자동으로 붙입니다. (actions/labeler)
+# TODO(검토 필요): 패키지·모듈 구조가 확정되지 않아 경로는 Spring Boot 단일 모듈 기준의 "예상 구조"입니다.
+#                  구조가 정해지면 실제 경로에 맞게 고쳐 주세요.
+
+backend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/main/java/**"
+          - "src/main/resources/**"
+          - "build.gradle*"
+          - "settings.gradle*"
+          - "gradle/**"
+          - "backend/**"
+
+frontend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "frontend/**"
+          - "src/main/resources/templates/**"
+          - "src/main/resources/static/**"
+
+test:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/src/test/**"
+
+docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "**/*.md"
+
+infra:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "scripts/**"
+          - "**/Dockerfile"
+          - "docker-compose*.yml"
+          - "compose*.yml"
