@@ -12,13 +12,14 @@ AI가 승인 없이 하는 일과 사람이 판단하는 일의 전체 목록은
 | --- | --- | --- |
 | Issue | 작업 요청·승인, 범위·완료 조건 결정 | 중복 확인, 템플릿 형식으로 생성·수정 |
 | PR | "왜 이렇게 했나요 / 고민한 점" 검토·수정, 체크리스트 확인, 최종 리뷰와 병합 | PR 생성, 본문 작성("고민한 점"은 초안), 리뷰 의견 반영 |
-| 라벨 | `needs-discussion`, `blocked` 해제 판단 | 종류(Issue Forms·AI), 영역(PR 파일 경로), 자동화 실패 시 보완 |
+| Issue Type·라벨 | `needs-discussion`, `blocked` 해제 판단 | Issue Type(템플릿·AI), 영역 라벨(PR 파일 경로), 자동화 실패 시 보완 |
 | Projects | 우선순위·일정 결정 | 정해진 우선순위 설정, 등록·상태 이동(Projects Workflows·AI) |
 
 ## 2. 브랜치와 커밋
 
 | 대상 | 형식 | 예시 |
 | --- | --- | --- |
+| Issue 제목 | 접두사 없이 할 일을 적습니다. 종류는 Issue Type으로 구분합니다 ([§5](#5-issue-type과-라벨)) | `로그인 API 구현` |
 | 브랜치 | `<type>/<이슈번호>-<짧은-설명>` | `feat/12-login-api` |
 | 커밋 | `<type>: <요약> (#<이슈번호>)` | `feat: 로그인 API 추가 (#12)` |
 | PR 제목 | 커밋 형식과 동일 | `feat: 로그인 API 추가 (#12)` |
@@ -48,10 +49,10 @@ git commit -m "feat: 로그인 API 추가 (#12)"
 ### 3-1. Issue 등록 — 사람이 요청, AI가 등록
 
 1. 사람이 할 일과 완료 조건(정해졌다면 우선순위)을 AI에게 요청합니다. 이 요청이 Issue 등록 승인입니다.
-2. AI는 기존 Issue와 공식 문서를 확인해 중복이 없으면 템플릿(기능 / 버그 / 작업) 형식으로 Issue를 만들고, 템플릿의 종류 라벨·담당자·우선순위를 지정한 뒤 링크를 보고합니다.
+2. AI는 기존 Issue와 공식 문서를 확인해 중복이 없으면 템플릿(기능 / 버그 / 작업) 형식으로 Issue를 만들고, 템플릿에 맞는 Issue Type·담당자·우선순위를 지정한 뒤 링크를 보고합니다.
 3. 사람은 등록된 범위와 완료 조건이 요청과 맞는지 확인하고, 다르면 고치도록 요청합니다.
 
-사람이 GitHub 화면에서 직접 등록할 때도 작업에 맞는 템플릿을 사용합니다(`blank_issues_enabled: false`). CLI로 만든 Issue에는 템플릿 라벨이 자동으로 붙지 않으므로 AI가 같은 라벨을 지정합니다. Projects 자동 등록 조건은 §6을 참고합니다.
+사람이 GitHub 화면에서 직접 등록할 때도 작업에 맞는 템플릿을 사용합니다(`blank_issues_enabled: false`). CLI로 만든 Issue에는 템플릿의 Issue Type이 자동으로 지정되지 않으므로 AI가 같은 Type을 지정합니다. Projects 자동 등록 조건은 §6을 참고합니다.
 
 AI 요청 예시:
 
@@ -111,16 +112,25 @@ AI 요청 예시:
 
 Ruleset 변경은 팀 협의 대상([AGENTS.md §7](../AGENTS.md#7-중요-정책-변경은-팀-협의))이며, 바뀌면 이 표도 함께 수정합니다.
 
-## 5. 라벨
+## 5. Issue Type과 라벨
+
+작업 종류는 Organization Issue Type으로, 작업 영역과 특성은 라벨로 관리합니다.
+
+| Issue Type | 용도 | 템플릿 |
+| --- | --- | --- |
+| `Feature` | 기능 개발 | ✨ 기능 |
+| `Bug` | 오류 수정 | 🐛 버그 |
+| `Task` | 일반 작업, 문서, 환경 설정 | 🔧 작업 |
+
+템플릿으로 등록하면 Type이 자동으로 지정됩니다.
 
 | 라벨 | 붙이는 주체 | 언제 |
 | --- | --- | --- |
-| `feature` `bug` `task` | Issue Forms (자동) | 템플릿을 고르면 |
 | `backend` `frontend` `test` `docs` `infra` | labeler (자동) | PR에서 해당 경로 파일이 바뀌면 |
 | `needs-discussion` | 사람 또는 AI | 팀 논의가 필요할 때 ([AGENTS.md §7](../AGENTS.md#7-중요-정책-변경은-팀-협의)에 해당하는 변경 포함) |
 | `blocked` | 사람 또는 AI | 다른 작업 때문에 진행이 막혔을 때 |
 
-- 우선순위는 라벨로 만들지 않습니다. Organization Issue field / Projects의 Priority로 관리합니다.
+- 작업 종류와 우선순위는 라벨로 만들지 않습니다. 종류는 Issue Type으로, 우선순위는 Organization Issue field / Projects의 Priority로 관리합니다.
 - 담당 도메인 라벨은 기획 확정 후 정합니다.
 - 라벨 정의는 [`scripts/setup-labels.sh`](../scripts/setup-labels.sh)가 정본입니다. 다시 실행해도 안전합니다(있으면 색·설명만 갱신).
 - 영역 라벨 경로([`.github/labeler.yml`](../.github/labeler.yml))는 **예상 구조 기준**입니다. 패키지 구조가 확정되면 다시 검토합니다.

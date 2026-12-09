@@ -22,10 +22,7 @@ create() {
   echo "  ✔ $1"
 }
 
-# 종류: Issue Forms가 자동으로 붙임
-create feature          "a2eeef" "새 기능"
-create bug              "d73a4a" "버그"
-create task             "c5def5" "리팩토링, 설정, 문서, 테스트 등 기능이 아닌 작업"
+# 작업 종류(Feature / Bug / Task)는 Organization Issue Type으로 관리하므로 라벨을 만들지 않습니다.
 
 # 영역: labeler가 PR 파일 경로를 보고 자동으로 붙임
 create backend          "0e8a16" "백엔드 변경"

@@ -1,7 +1,6 @@
 name: "🔧 작업"
 description: 리팩토링, 설정, 문서, 테스트 등 기능이 아닌 작업
-title: "[TASK] "
-labels: ["task"]
+type: Task
 body:
   - type: dropdown
     id: kind
