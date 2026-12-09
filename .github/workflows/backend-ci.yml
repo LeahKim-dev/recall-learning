@@ -1,0 +1,49 @@
+name: Backend CI
+
+# 백엔드 빌드와 테스트를 실행합니다. 테스트는 Testcontainers로 MySQL 8.4 컨테이너를 띄웁니다.
+# 보안: secret을 쓰지 않고, 읽기 전용 토큰으로 실행합니다. 외부 Fork PR도 같은 권한(읽기 전용)으로 실행됩니다.
+# 경로 필터를 두지 않습니다. 나중에 Ruleset 필수 상태 체크로 지정했을 때 실행되지 않은 PR이 병합 대기에 걸리지 않게 하기 위해서입니다.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 빌드와 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Gradle Wrapper jar 체크섬 검증(기본값)과 의존성 캐시. 캐시는 오픈소스 basic 방식을 씁니다.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+
+      - name: Build and test
+        run: ./gradlew build
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports
+          path: build/reports/tests/
+          retention-days: 7
