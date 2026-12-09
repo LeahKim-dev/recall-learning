@@ -1,0 +1,25 @@
+# 로컬 개발용 MySQL입니다. 배포용 구성(nginx, app, mysql)은 배포 작업에서 따로 정합니다 (API_SPEC.md 미결정 10-9).
+# 실행: docker compose up -d   (같은 폴더의 .env 값을 사용합니다. .env.example 참고)
+name: recall-learning
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?.env에 DB_NAME을 채우세요}
+      MYSQL_USER: ${DB_USERNAME:?.env에 DB_USERNAME을 채우세요}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 채우세요}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env에 MYSQL_ROOT_PASSWORD를 채우세요}
+      TZ: Asia/Seoul
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql-data:
