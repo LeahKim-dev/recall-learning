@@ -59,7 +59,7 @@ public abstract class BaseEntity {
 | user | RefreshToken | user, tokenHash(고유), expiresAt | 토큰 원문이 아니라 SHA-256 해시만 저장. 로그아웃하면 삭제. 만료된 행은 로그인할 때 그 사용자 것을 함께 지운다 |
 | study | Study | name, inviteCode(고유) | 스터디장은 `StudyMember.role`로만 둔다 (같은 정보를 두 곳에 두지 않음) |
 | study | StudyMember | study, userId, role(LEADER/MEMBER), status(ACTIVE/LEFT), activeFlag | 1인 1스터디는 activeFlag 고유 제약으로 막는다 (§5) |
-| problemset | ProblemSet | studyId, uploaderId, title, inUse | inUse는 모임 범위에 들어간 적이 있는지. C가 계약으로 켠다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). **[확인 필요 11-8]** |
+| problemset | ProblemSet | studyId, uploaderId, title, inUse | inUse는 모임 범위에 들어간 적이 있는지. C가 계약으로 켠다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). **[확정]** |
 | problemset | Question | problemSet, orderNo, content, modelAnswer, criterion | criterion은 **현재** 기준 |
 | meeting | Meeting | studyId, title, meetingDate, status(IN_PROGRESS/COMPLETED), inProgressFlag, completedAt, version | 스터디당 진행 중 모임 하나는 inProgressFlag 고유 제약, 중복 완료는 version으로 막는다 |
 | meeting | MeetingProblemSet | meeting, problemSetId, orderNo | 이것이 "학습 범위" |
@@ -284,7 +284,5 @@ erDiagram
 | 항목 | 내용 |
 | --- | --- |
 | 열 길이 | `users` 외 테이블의 `VARCHAR`·`CHAR` 길이(예: `study.name`, `invite_code`, `problem_set.title`, `meeting.title`, `token_hash`)와 `decimal` 정밀도가 명세에 없다. 첫 마이그레이션을 쓰는 사람이 정하고 PR에 적는다 |
-| `problem_set.in_use` | 명세 최신본에만 있다. **[확인 필요 11-8]** |
 | `meeting_problem_set (problem_set_id)` 고유 제약 | **[미결정 10-8]** 결과에 따라 추가 |
-| 문제집 보관 관계 | `problem_set.study_id`로 둘지 (명세 최신본) **[확인 필요 11-7]** |
 | Entity 방식 | 테이블은 같지만 `@Table`, `@ManyToOne`, `@Version`을 어느 클래스에 붙일지가 달라진다. **[미결정 10-11]** |

@@ -359,7 +359,7 @@ server: {
 ```
 
 - `inUse`: 모임의 학습 범위에 들어간 적이 있는지 (`problem_set.in_use`). true면 삭제할 수 없다.
-- `in_use`는 A(problemset)가 스스로 계산하지 않는다. 모임 범위 정보는 C(meeting)에 있고 problemset은 meeting을 부를 수 없으므로([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)), **meeting이 모임 범위를 정할 때 problemset의 계약 `ProblemSetWriter.markInUse`를 불러 켜 둔다.** problemset은 자기 열만 본다. **[확인 필요 11-8]** 명세 최신본에만 있는 설계
+- `in_use`는 A(problemset)가 스스로 계산하지 않는다. 모임 범위 정보는 C(meeting)에 있고 problemset은 meeting을 부를 수 없으므로([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)), **meeting이 모임 범위를 정할 때 problemset의 계약 `ProblemSetWriter.markInUse`를 불러 켜 둔다.** problemset은 자기 열만 본다. **[확정]** 정본(명세 최신본)의 설계
 
 ### GET /api/problem-sets/{setId}
 
@@ -719,7 +719,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 10-11 | Entity 방식 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)). 개발 착수(12/11) 전에 정해야 첫 Entity 코드를 쓸 수 있다 | 두 방식을 모두 적어 둠 | 미결정 |
 | 10-12 | base package 이름 (12/9 회의 미결정). `com.recall.learning`으로 하면 학습 도메인이 `com.recall.learning.learning`이 되어 겹친다 | 없음 (초기 설정안: `com.recall`, [DEVELOPMENT_SETUP.md §3](DEVELOPMENT_SETUP.md#3-초기-설정안)) | 미결정 |
 | 10-13 | DTO 외 파일명 세부 기준 (12/9 회의 미결정) | [CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙) 표 | 미결정 |
-| 10-14 | 문제집 보관 관계를 누가 가질지 | 명세 최신본: A가 `problem_set.study_id`로 관리 ("12/9 정함, A 담당 확인 필요") | **확인 필요 11-7** |
+| 10-14 | 문제집 보관 관계를 누가 가질지 | 명세 최신본: A가 `problem_set.study_id`로 관리 | **[확정]** 12/9 결정: A(problemset)가 `problem_set.study_id`로 관리 |
 
 ## 11. 문서 정리 중 발견한 확인 사항
 
@@ -733,6 +733,6 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 11-4 | `GET /api/learning/questions/{id}` 응답 `type`의 값 목록이 없다 (`REVIEW` 외) | §6 |
 | 11-5 | `meetingDate`는 "오늘 이후" — 오늘 포함 여부와 위반 시 오류 코드(`VALIDATION_ERROR`로 볼지)가 없다 | §5 |
 | 11-6 | P1 API 4개(`invite-code`, `members/me` 탈퇴, 지난 모임 목록, 모임 상세)의 요청·응답 본문이 없다 | §3, §5 |
-| 11-7 | 문제집 보관 관계(10-14): 명세 최신본은 "12/9 정함"으로 적었지만 12/9 회의 결과에는 이 결정이 없다. A 담당 확인과 Notion 역할 분담 3절(C로 적힘) 수정이 남아 있다 | §10, [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약) |
-| 11-8 | 명세 사본이 두 가지다. 최신본에만 `problem_set.in_use`, `ProblemSetWriter`(markInUse/unmarkInUse), 관련 검증 3건, 10-14 처리 내용이 있다. 이 문서는 최신본 기준이며, 팀이 최신본을 정본으로 확인해야 한다 | §4, §5, §9, [ERD.md](ERD.md) |
+| 11-7 | **[확정]** 문제집 보관 관계(10-14): 12/9에 A 관리로 확정되었고 역할 분담 문서도 수정되었다 (PR #5 리뷰에서 확인) | §10, [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약) |
+| 11-8 | 명세 사본이 두 가지다. 최신본에만 `problem_set.in_use`, `ProblemSetWriter`(markInUse/unmarkInUse), 관련 검증 3건, 10-14 처리 내용이 있다. **[확정]** 이 문서가 기준으로 삼은 최신본이 정본이다 (PR #5 리뷰에서 확인) | §4, §5, §9, [ERD.md](ERD.md) |
 | 11-9 | 구성원 닉네임 조회 계약이 없다. 스터디 구성원 목록, 보관함 `uploaderNickname`, 학습 현황 `members[].nickname`에 user의 닉네임이 필요하다 | §3, §4, §5, [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약) |

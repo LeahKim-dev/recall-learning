@@ -58,7 +58,7 @@ com.(base)                 base package는 미결정 10-12
 
 - `global`: 공통 예외는 A 담당, 나머지는 담당 합의 (API 명세 8.3).
 - DB 마이그레이션(Flyway) 담당: C (API 명세 8.6).
-- 문제집 보관 관계(`problem_set.study_id`)는 명세 최신본에서 A 관리로 적었으나 확인이 남아 있다. **[확인 필요 11-7]**
+- 문제집 보관 관계(`problem_set.study_id`)는 A가 관리한다. **[확정]** (12/9 결정)
 
 ## 4. 계층 규칙
 
@@ -198,7 +198,7 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 
 - 첫 풀이 기록은 **집계 결과로만** 다른 도메인에 넘긴다. 첫 답변 비교 API도 learning이 직접 제공한다. 사용자와 답을 잇는 데이터가 learning 밖으로 나가지 않으므로, 익명 규칙을 지키고 테스트할 곳이 learning 한 곳이다.
 - 공동 복습 반영은 meeting의 모임 완료 트랜잭션 안에서 부른다. `ReviewScheduleWriter`는 자기 트랜잭션을 새로 열지 않는다 (기본 전파 `REQUIRED`). 그래야 일부 구성원에게만 반영되는 일이 없다 (기획서 8.3).
-- **문제집 보관 관계** (명세 최신본: A 관리, **[확인 필요 11-7]**): MVP에서 문제집은 올린 스터디 하나에만 속하므로, 별도 테이블 없이 `problem_set.study_id`로 둔다. A는 스터디 id를 숫자로만 저장하고, 구성원 확인만 `StudyAccessReader`(C)로 한다.
+- **문제집 보관 관계** (A 관리, **[확정]** 12/9 결정): MVP에서 문제집은 올린 스터디 하나에만 속하므로, 별도 테이블 없이 `problem_set.study_id`로 둔다. A는 스터디 id를 숫자로만 저장하고, 구성원 확인만 `StudyAccessReader`(C)로 한다.
   - 별도 테이블(`study_problem_set`, C 관리)로 두면 A↔C 호출이 업로드·보관함 목록·접근 확인 세 곳에서 늘어난다. 한 문제집을 여러 스터디가 쓰게 될 때(기획서 16장 3단계) 그 구조로 옮긴다.
 - 문제집이 모임에 쓰였는지는 C가 `ProblemSetWriter`로 `problem_set.in_use`에 표시해 두고, A는 그 열만 본다.
 
