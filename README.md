@@ -29,7 +29,7 @@
 
 | 문서 | 내용 |
 | --- | --- |
-| [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md) | 기술 스택, 초기 설정안, 환경 변수, 실행 방법 |
+| [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md) | 기술 스택, 초기 설정안, 환경 변수, 실행 방법, CI, 온보딩 (처음이라면 여기부터) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 패키지 구조, 계층 규칙, 의존 방향, 도메인 간 계약 |
 | [docs/CODE_CONVENTIONS.md](docs/CODE_CONVENTIONS.md) | 파일명 규칙, 도메인별 파일 구성, 테스트 |
 | [docs/API_SPEC.md](docs/API_SPEC.md) | API 요청·응답, 오류 코드, 검증 계획, 미결정 목록 |
