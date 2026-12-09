@@ -1,0 +1,39 @@
+name: PR automation
+
+# pull_request_target: 포크에서 온 PR에도 라벨·담당자를 지정할 수 있도록 기본 브랜치 컨텍스트에서 실행합니다.
+# 보안: 이 워크플로우는 PR 코드를 체크아웃하거나 실행하지 않습니다. checkout 단계를 추가하지 마세요.
+# 참고: 설정(.github/labeler.yml)과 이 파일은 기본 브랜치(main)에 있는 버전이 사용됩니다.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+# 기본값은 권한 없음. 각 job에 필요한 최소 권한만 부여합니다.
+permissions: {}
+
+jobs:
+  label:
+    name: 영역 라벨 자동 부착
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read        # labeler 설정 파일 읽기
+      pull-requests: write  # PR에 라벨 추가·제거
+    steps:
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          sync-labels: true
+
+  assign:
+    name: 작성자를 담당자로 지정
+    if: github.event.action == 'opened' && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write  # PR 담당자 지정
+    steps:
+      - name: Add PR author as assignee
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          gh api --method POST "repos/$REPO/issues/$PR/assignees" -f "assignees[]=$AUTHOR" --silent

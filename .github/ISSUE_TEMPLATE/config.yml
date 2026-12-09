@@ -1,0 +1,2 @@
+# 템플릿 없이 빈 Issue를 만들지 못하게 막습니다.
+blank_issues_enabled: false
