@@ -1,7 +1,7 @@
 # 아키텍처
 
 패키지 구조, 계층 규칙, 도메인 사이의 의존 방향과 계약을 정합니다.
-표기(**[확정]**, **[제안]**, **[미결정 10-n]**, **[확인 필요 11-n]**)는 [API_SPEC.md](API_SPEC.md#표기와-관련-문서)와 같습니다.
+표기(**[제안]**, **[미결정 10-n]**, **[확인 필요 11-n]**)는 [API_SPEC.md](API_SPEC.md#표기와-관련-문서)와 같습니다. 표기가 없는 내용은 정해진 규칙입니다.
 
 | 관련 문서 | 내용 |
 | --- | --- |
@@ -10,23 +10,20 @@
 | [ERD.md](ERD.md) | 엔티티, 테이블, 제약 |
 | [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md) | 기술 스택, 초기 설정 |
 
-## 1. 결정 상태 요약
+## 1. 정하지 않은 것
 
-| 항목 | 상태 | 근거 |
-| --- | --- | --- |
-| 도메인 패키지마다 4계층(presentation / application / domain / infrastructure) | **[확정]** | 12/9 회의 |
-| 각 계층에 두는 것(회의 정의) | **[확정]** | 12/9 회의 (§4) |
-| 도메인 패키지 이름(`user`, `problemset`, `study`, `learning`, `meeting`, `global`) | **[확정]** | API 명세 8.1 |
-| 계층별 호출 규칙, 다른 도메인은 id로만 참조 | **[확정]** | API 명세 8.1 |
-| 의존 방향 `user ◀ study ◀ problemset ◀ learning ◀ meeting` | **[확정]** | API 명세 8.4 |
-| 도메인 간 계약의 클래스·메서드 이름 | **[제안]** | API 명세 8.4 ("이름은 담당자끼리 확정") |
-| base package 이름 | **[미결정 10-12]** | 12/9 회의 미결정 |
-| Entity 방식 (domain Entity와 JPA Entity 분리 여부) | **[미결정 10-11]** | §5 |
+표기가 없는 내용은 정해진 규칙입니다. 아래만 아직 정하지 않았습니다.
+
+| 항목 | 상태 |
+| --- | --- |
+| Entity 방식 (domain Entity와 JPA Entity 분리 여부) | **[미결정 10-11]** §5 |
+| 도메인 간 계약의 클래스·메서드 이름 | **[제안]** 담당자끼리 확정 (§6) |
+| `GET /api/users/me`의 스터디 정보 조합 위치, 닉네임 조회 계약 | **[확인 필요 11-3, 11-9]** §6.1 |
 
 ## 2. 패키지 구조
 
 ```
-com.(base)                 base package는 미결정 10-12
+com.recall
 ├─ global                  공통 설정, 보안 설정, 오류 응답, BaseEntity (계층 나누지 않음)
 ├─ user         [A]        회원, OAuth 로그인, JWT, Refresh Token
 ├─ problemset   [A]        문제집, 문제, 현재 O 기준
@@ -44,7 +41,7 @@ com.(base)                 base package는 미결정 10-12
 
 - 토론은 따로 패키지를 두지 않고 `meeting`에 둔다. 안건과 토론 결과가 모임에 속하는 데이터이기 때문이다.
 - API 명세 1장의 "도메인" 열: 회원 = `user`, 스터디 = `study`, 문제집 = `problemset`, 학습 = `learning`, 모임 = `meeting`.
-- base package 후보를 정할 때 주의: 저장소가 `recall-learning`이라 `com.recall.learning`으로 하면 학습 도메인이 `com.recall.learning.learning`이 되어 겹친다. 초기 설정안은 [DEVELOPMENT_SETUP.md §3](DEVELOPMENT_SETUP.md#3-초기-설정안)을 본다.
+- base package는 `com.recall`이다. 도메인 패키지는 `com.recall.user`, `com.recall.learning`처럼 쓴다.
 
 ## 3. 역할별 소유 데이터
 
@@ -58,42 +55,28 @@ com.(base)                 base package는 미결정 10-12
 
 - `global`: 공통 예외는 A 담당, 나머지는 담당 합의 (API 명세 8.3).
 - DB 마이그레이션(Flyway) 담당: C (API 명세 8.6).
-- 문제집 보관 관계(`problem_set.study_id`)는 A가 관리한다. **[확정]** (12/9 결정)
+- 문제집 보관 관계(`problem_set.study_id`)는 A가 관리한다.
 
 ## 4. 계층 규칙
-
-### 4.1 12/9 회의에서 정한 계층별 구성 [확정]
-
-| 계층 | 회의에서 정한 구성 |
-| --- | --- |
-| presentation | Controller |
-| application | UseCase, ApplicationService, Request/Response DTO |
-| domain | Entity, VO, DomainService, DomainEvent, Repository Interface |
-| infrastructure | JPA Entity, Repository Impl, External Client, Mapper |
-
-### 4.2 명세의 구체화
 
 | 계층 | 두는 것 | 부를 수 있는 것 |
 | --- | --- | --- |
 | presentation | Controller. 요청 검증(`@Valid`), 로그인 사용자 id 꺼내기, Service 호출만 한다 | 같은 도메인의 application |
-| application | Service(트랜잭션 경계), 다른 도메인에 제공하는 계약 클래스, `dto/` | 같은 도메인의 domain, **다른 도메인의 application** |
-| domain | Entity, enum, 도메인 서비스(계산 규칙), Repository 인터페이스, ErrorCode | 같은 도메인의 domain, `global` |
-| infrastructure | Repository 구현, 외부 연동, (방식 2) JPA Entity와 Mapper | 같은 도메인의 domain |
+| application | Service(트랜잭션 경계. UseCase 인터페이스는 구현이 둘 이상일 때만 둔다), 다른 도메인에 제공하는 계약 클래스, `dto/`(Request, Response, Info) | 같은 도메인의 domain, **다른 도메인의 application** |
+| domain | Entity, VO, enum, 도메인 서비스(계산 규칙), DomainEvent, Repository 인터페이스, ErrorCode. VO와 DomainEvent는 필요할 때 둔다 | 같은 도메인의 domain, `global` |
+| infrastructure | Repository 구현, 외부 연동(OAuth, JWT 등), JPA Entity와 Mapper(방식 2일 때만, §5) | 같은 도메인의 domain |
 
 - **다른 도메인은 application 계층으로만 부른다.** 다른 도메인의 Entity, Repository를 직접 쓰지 않는다. 계약은 §6에 적는다.
 - **다른 도메인의 Entity는 id(Long)로만 가리킨다.** 같은 도메인 안에서만 `@ManyToOne`을 쓴다. 예: `Question`은 `ProblemSet`을 `@ManyToOne`으로, `Attempt`는 문제를 `questionId`(Long)로 가리킨다. 패키지 사이에 JPA 연관관계가 생기면 한 도메인의 Entity를 바꿀 때 다른 담당자의 코드가 깨지기 때문이다. DB의 외래 키 제약은 그대로 건다 ([ERD.md §4](ERD.md#4-erd)).
-- 회의 정의와 명세의 차이 (둘 다 유지하고 결정을 기다립니다):
-  - UseCase 인터페이스: 명세는 "구현이 둘 이상일 때만" 두자고 **[제안]** 한다 ([CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙), 미결정 10-13).
-  - VO, DomainEvent: 회의 정의에는 있지만 명세의 도메인별 파일 목록에는 아직 없다. 필요할 때 domain 계층에 둔다.
-  - JPA Entity, Mapper: 회의 정의에는 infrastructure에 있지만, 둘지 여부는 Entity 방식(§5, 미결정 10-11)에 따른다.
+- 파일 이름은 [CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)을 따른다.
 
 ## 5. Entity 방식 (미결정 10-11)
 
-12/9 회의에서 domain에는 "Entity", infrastructure에는 "JPA Entity, Mapper"를 두기로 했다. 이것을 그대로 따르는 방식(방식 2)과, domain Entity에 JPA 어노테이션을 바로 붙이는 방식(방식 1)을 모두 적어 둔다. **이 문서는 어느 쪽도 고르지 않는다.** 개발 착수(12/11) 전에 정해야 첫 Entity 코드를 쓸 수 있다.
+계층 구성(§4)은 domain에 Entity, infrastructure에 JPA Entity와 Mapper를 둔다. 이것을 그대로 따르는 방식(방식 2)과, domain Entity에 JPA 어노테이션을 바로 붙이는 방식(방식 1)을 모두 적어 둔다. **이 문서는 어느 쪽도 고르지 않는다.** 개발 착수(12/11) 전에 정해야 첫 Entity 코드를 쓸 수 있다.
 
 어느 쪽으로 정해도 presentation, application, 계약(§6), ERD는 바뀌지 않는다. 바뀌는 것은 domain과 infrastructure 안쪽뿐이다.
 
-| 항목 | 방식 1: 합쳐 쓰기 | 방식 2: 나눠 쓰기 (12/9 회의안) |
+| 항목 | 방식 1: 합쳐 쓰기 | 방식 2: 나눠 쓰기 (계층 구성 그대로) |
 | --- | --- | --- |
 | domain의 Entity | JPA 어노테이션이 붙은 클래스 (`@Entity`) | JPA를 모르는 순수 자바 클래스 |
 | infrastructure | `{Entity}JpaRepository` 하나 | `{Entity}JpaEntity`, `{Entity}Mapper`, `{Entity}JpaRepository`, `{Entity}RepositoryImpl` |
@@ -190,7 +173,7 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 | 활동 중인 구성원 | learning, meeting → study (C) | `StudyAccessReader.activeMemberIds(studyId)` |
 | 문제 읽기 | learning, meeting → problemset (A) | `QuestionReader.getQuestion(questionId)` → `QuestionInfo`, `questionIdsInOrder(problemSetIds)` |
 | O 기준 변경 | meeting → problemset (A) | `QuestionWriter.changeCriterion(questionId, newCriterion)` |
-| 문제집 사용 표시 | meeting → problemset (A) | `ProblemSetWriter.markInUse(problemSetIds)`, `unmarkInUse(problemSetIds)`. 모임 범위를 정하거나 바꿀 때 ([API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)) **[확인 필요 11-8]** |
+| 문제집 사용 표시 | meeting → problemset (A) | `ProblemSetWriter.markInUse(problemSetIds)`, `unmarkInUse(problemSetIds)`. 모임 범위를 정하거나 바꿀 때 ([API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)) |
 | 학습 범위 제공 | learning → `OpenRangeReader` (구현: meeting, C) | 위 인터페이스 |
 | 첫 풀이 통계 | meeting → learning (B) | `LearningStatReader.firstAttemptStats(studyId, questionIds)` → `List<FirstAttemptStatInfo>` 문제별 집계만 |
 | 범위 진행 현황 | meeting → learning (B) | `LearningStatReader.completedCountByMember(studyId, questionIds)` → `Map<Long, Integer>` |
@@ -198,7 +181,7 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 
 - 첫 풀이 기록은 **집계 결과로만** 다른 도메인에 넘긴다. 첫 답변 비교 API도 learning이 직접 제공한다. 사용자와 답을 잇는 데이터가 learning 밖으로 나가지 않으므로, 익명 규칙을 지키고 테스트할 곳이 learning 한 곳이다.
 - 공동 복습 반영은 meeting의 모임 완료 트랜잭션 안에서 부른다. `ReviewScheduleWriter`는 자기 트랜잭션을 새로 열지 않는다 (기본 전파 `REQUIRED`). 그래야 일부 구성원에게만 반영되는 일이 없다 (기획서 8.3).
-- **문제집 보관 관계** (A 관리, **[확정]** 12/9 결정): MVP에서 문제집은 올린 스터디 하나에만 속하므로, 별도 테이블 없이 `problem_set.study_id`로 둔다. A는 스터디 id를 숫자로만 저장하고, 구성원 확인만 `StudyAccessReader`(C)로 한다.
+- **문제집 보관 관계** (A 관리): MVP에서 문제집은 올린 스터디 하나에만 속하므로, 별도 테이블 없이 `problem_set.study_id`로 둔다. A는 스터디 id를 숫자로만 저장하고, 구성원 확인만 `StudyAccessReader`(C)로 한다.
   - 별도 테이블(`study_problem_set`, C 관리)로 두면 A↔C 호출이 업로드·보관함 목록·접근 확인 세 곳에서 늘어난다. 한 문제집을 여러 스터디가 쓰게 될 때(기획서 16장 3단계) 그 구조로 옮긴다.
 - 문제집이 모임에 쓰였는지는 C가 `ProblemSetWriter`로 `problem_set.in_use`에 표시해 두고, A는 그 열만 본다.
 

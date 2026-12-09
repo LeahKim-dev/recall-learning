@@ -2,18 +2,19 @@
 
 Java 코드의 파일명 규칙과 도메인별 파일 구성을 정합니다.
 브랜치·커밋·PR·라벨 규칙은 [CONVENTIONS.md](CONVENTIONS.md)(GitHub 협업 규칙의 정본)를 따르고, 이 문서에서 다시 적지 않습니다.
-표기(**[확정]**, **[제안]**, **[미결정 10-n]**)는 [API_SPEC.md](API_SPEC.md#표기와-관련-문서)와 같습니다.
+표기(**[제안]**, **[미결정 10-n]**)는 [API_SPEC.md](API_SPEC.md#표기와-관련-문서)와 같습니다. 표기가 없는 내용은 정해진 규칙입니다.
+패키지 구조는 [ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)(base package `com.recall`, 도메인별 4계층), 테이블·열 이름은 [ERD.md §1](ERD.md#1-이름-규칙)을 따릅니다.
 
-## 1. 결정 상태 요약
+## 1. 정하지 않은 것
 
-| 항목 | 상태 | 근거 |
-| --- | --- | --- |
-| 패키지 구조(도메인별 4계층) | **[확정]** | 12/9 회의, [ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조) |
-| DTO에 `DTO` 접미사를 붙이지 않음: `~Response`(O), `~ResponseDTO`(X) | **[확정]** | 12/9 회의 |
-| DTO 외 파일명 세부 기준 (§3 표) | **[제안, 미결정 10-13]** | API 명세 8.2 |
-| 도메인별 파일 목록 (§5) | **[제안]** | API 명세 8.3. 담당자가 구현하면서 바꿀 수 있음 |
-| 테이블·열 이름 snake_case, 테이블 단수형 | **[확정]** | API 명세 8.6, [ERD.md §1](ERD.md#1-이름-규칙) |
-| 코드 포매터, 정적 분석 도구, import 순서 | 정하지 않음 | 회의·명세에 없음. 필요하면 Issue로 제안 |
+표기가 없는 내용은 정해진 규칙입니다. 아래만 아직 정하지 않았습니다.
+
+| 항목 | 상태 |
+| --- | --- |
+| Entity 방식에 따른 infrastructure 파일 (§3의 "방식 2만" 행) | **[미결정 10-11]** [ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11) |
+| 도메인별 파일 목록 (§5) | **[제안]** Entity 방식이 정해지면 확정한다 |
+| Request·Response를 `record`로 만들기 (§2) | **[제안]** |
+| 코드 포매터, 정적 분석 도구, import 순서 | 정하지 않음. 필요하면 Issue로 제안 |
 
 ## 2. 일반 규칙
 
@@ -24,9 +25,7 @@ Java 코드의 파일명 규칙과 도메인별 파일 구성을 정합니다.
 
 ## 3. 파일명 규칙
 
-**[확정] 12/9 회의:** DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X).
-
-나머지는 회의에서 정하지 않았으므로 아래를 **[제안]** 한다 (미결정 10-13).
+DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X). 나머지 파일 이름은 아래 표를 따른다.
 
 | 종류 | 계층 | 이름 | 예 |
 | --- | --- | --- | --- |
@@ -48,7 +47,6 @@ Java 코드의 파일명 규칙과 도메인별 파일 구성을 정합니다.
 | 테스트 | test | 대상 클래스명 + `Test` | `AttemptServiceTest` |
 
 - "방식 2만" 행은 Entity 방식이 방식 2로 정해질 때만 쓴다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11), 미결정 10-11).
-- 12/9 회의 정의에는 application에 `UseCase`, `ApplicationService`가 있다. 위 표의 "UseCase 인터페이스는 구현이 둘 이상일 때만"은 명세의 제안이다.
 
 ## 4. DTO와 오류 코드
 
@@ -58,7 +56,7 @@ Java 코드의 파일명 규칙과 도메인별 파일 구성을 정합니다.
 
 ## 5. 도메인별 파일 [제안]
 
-`(base)` 아래 경로. 파일명은 §3을 따른 제안이며, 담당자가 구현하면서 바꿀 수 있다.
+`com.recall` 아래 경로. 파일명은 §3을 따른 제안이며, 담당자가 구현하면서 바꿀 수 있다. Entity 방식(미결정 10-11)이 정해지면 이 목록을 확정한다.
 
 아래 표의 infrastructure 칸은 **방식 1** 기준이다. **방식 2**로 정하면 domain의 Entity마다 infrastructure에 `{Entity}JpaEntity`, `{Entity}Mapper`, `{Entity}RepositoryImpl`이 더해진다 (예: study는 `StudyJpaEntity`, `StudyMapper`, `StudyRepositoryImpl`, `StudyMemberJpaEntity`, `StudyMemberMapper`, `StudyMemberRepositoryImpl`). domain의 Entity 이름과 나머지 계층은 같다.
 
@@ -97,7 +95,7 @@ Java 코드의 파일명 규칙과 도메인별 파일 구성을 정합니다.
 | 계층 | 파일 |
 | --- | --- |
 | presentation | `ProblemSetController` (`/api/studies/{studyId}/problem-sets`, `/api/problem-sets/{setId}`), `ProblemSetGuideController` (`/api/guides/problem-set`) |
-| application | `ProblemSetService`(업로드, 목록, 상세, 삭제), `QuestionReader`(계약: 문제 읽기), `QuestionWriter`(계약: O 기준 변경), `ProblemSetWriter`(계약: 사용 표시 켜기·끄기, [확인 필요 11-8](API_SPEC.md#11-문서-정리-중-발견한-확인-사항)) |
+| application | `ProblemSetService`(업로드, 목록, 상세, 삭제), `QuestionReader`(계약: 문제 읽기), `QuestionWriter`(계약: O 기준 변경), `ProblemSetWriter`(계약: 사용 표시 켜기·끄기) |
 | application/dto | `UploadProblemSetRequest`, `QuestionRequest`, `ProblemSetResponse`, `ProblemSetSummaryResponse`, `ProblemSetDetailResponse`, `QuestionSummaryResponse`, `QuestionInfo` |
 | domain | `ProblemSet`, `Question`, `ProblemSetValidator`(JSON 검증 규칙), `ProblemSetRepository`, `QuestionRepository`, `ProblemSetErrorCode` |
 | infrastructure | `ProblemSetJpaRepository`, `QuestionJpaRepository` |
@@ -124,7 +122,7 @@ Java 코드의 파일명 규칙과 도메인별 파일 구성을 정합니다.
 
 ## 6. 테스트
 
-- 테스트 클래스 이름은 대상 클래스명 + `Test` **[제안]**.
+- 테스트 클래스 이름은 대상 클래스명 + `Test` (§3).
 - 도구: JUnit, Mockito, Testcontainers (팀 기술 스택). DB가 필요한 테스트는 Testcontainers의 MySQL로 돌린다 ([DEVELOPMENT_SETUP.md §1](DEVELOPMENT_SETUP.md#1-기술-스택)).
 - 날짜가 걸린 규칙은 고정된 `Clock`을 넣어 자정 전후, 남은 일수 0 같은 경우를 확인한다 (기획서 14.3).
 - 동시성 규칙(중복 제출, 중복 완료, 1인 1스터디)은 DB 제약이 실제로 막는지 통합 테스트로 확인한다. 검증 항목 목록은 [API_SPEC.md §9](API_SPEC.md#9-검증-계획과-연결).

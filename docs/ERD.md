@@ -15,7 +15,7 @@
 - 이름은 테이블·열 모두 snake_case.
 - **테이블 이름은 단수형**으로, Entity 이름을 snake_case로 바꾼 것이다 (Spring 기본 규칙과 같아서 `@Table`이 필요 없다).
 - 예외는 `users` 하나다. `user`는 MySQL 키워드라 피한다. 엔티티는 `@Table(name = "users")` (방식 2에서는 `UserJpaEntity`에 붙인다). 다른 테이블을 새로 만들 때도 예약어(`order`, `group` 등)와 겹치면 같은 방법으로 복수형을 쓴다.
-- 외래 키는 DB에 모두 건다. 코드에서는 다른 패키지의 Entity를 id로만 가리키지만([ARCHITECTURE.md §4.2](ARCHITECTURE.md#42-명세의-구체화)), 잘못된 id가 들어가는 것은 DB가 막는다.
+- 외래 키는 DB에 모두 건다. 코드에서는 다른 패키지의 Entity를 id로만 가리키지만([ARCHITECTURE.md §4](ARCHITECTURE.md#4-계층-규칙)), 잘못된 id가 들어가는 것은 DB가 막는다.
 
 ## 2. 공통 필드
 
