@@ -71,6 +71,7 @@
 ### 브랜치와 커밋
 - 형식은 [docs/CONVENTIONS.md §2](docs/CONVENTIONS.md#2-브랜치와-커밋)를 따릅니다. (예: 브랜치 `feat/12-login-api`, 커밋 `feat: 로그인 API 추가 (#12)`)
 - `main`에 직접 커밋하거나 Push하지 않습니다. 강제 Push와 이력 재작성을 하지 않습니다.
+- 커밋 메시지에 AI 공동 작성자 표시(`Co-authored-by: Claude ...` 등), 홍보 문구, AI 세션 링크를 넣지 않습니다. 도구 설정(`.claude/settings.json`의 `attribution`)이 자동 추가를 막고 있으며, 설정이 없는 도구에서도 같은 규칙을 지킵니다.
 
 ## 5. PR 작성과 코드 리뷰
 
