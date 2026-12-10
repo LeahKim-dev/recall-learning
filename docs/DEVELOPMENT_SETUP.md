@@ -26,7 +26,7 @@
 | 테스트 | JUnit, Mockito, Testcontainers | Testcontainers는 MySQL 8.4 (§6.4) |
 | API 문서화 | (비어 있음) | 미정. 후보: SpringDoc OpenAPI, Spring REST Docs |
 | 성능 테스트 | k6 | |
-| 배포 | Docker Compose | nginx, app, mysql 세 컨테이너 **[제안, 미결정 10-9]** |
+| 배포 | Docker Compose | nginx, app, mysql 세 컨테이너 (10-9) |
 | CI/CD | GitHub Actions | CI는 §7. 배포(CD)는 아직 없음 |
 | 클라우드 | 단일 VM 기반 배포 | |
 | 프론트엔드 | React, TypeScript | React는 **[확정] DEC-002**. 아직 `frontend/` 없음 |
@@ -44,7 +44,7 @@
 | 버전, 빌드 도구, 그룹·아티팩트, 포트, 디렉터리 구조, 의존성, 환경 변수 이름 (§3~§5) | **[초기 설정안]** 적용함 |
 | base package `com.recall` | 정함 ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)). 적용함 |
 | Entity 방식 | 정함: 합쳐 쓰기 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)) |
-| 프론트엔드 연결 방식 (Vite proxy, Nginx) | **[제안, 미결정 10-9]** |
+| 프론트엔드 연결 방식 (Vite proxy, Nginx) | 정함 (10-9, [API_SPEC.md §0.3](API_SPEC.md#03-프론트엔드-연결)) |
 | API 문서화 도구, JWT 라이브러리 | 미정 |
 
 ## 3. 초기 설정안
@@ -131,7 +131,7 @@ recall-learning/
 
 - **`.env`를 읽는 방법:** Docker Compose는 같은 폴더의 `.env`를 자동으로 읽습니다. 애플리케이션은 `local` 프로필일 때 `application-local.yml`의 `spring.config.import: optional:file:.env[.properties]`로 읽습니다. 실행 위치(작업 디렉터리)가 프로젝트 루트여야 합니다.
 - **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다.
-- 토큰 수명(Access 30분, Refresh 14일)은 미결정 10-1이다. 정해지면 설정값으로 둔다.
+- 토큰 수명은 Access 30분, Refresh 14일이다 (10-1). 설정값으로 둔다.
 - 각 OAuth 제공자 콘솔에 돌아오는 주소를 등록해야 한다. 로컬 주소는 Vite proxy 기준 `http://localhost:5173/login/oauth2/code/{provider}`이고, 콘솔 앱 등록과 값 관리는 A가 한다 ([API_SPEC.md §2](API_SPEC.md#2-회원-oauth-로그인)).
 
 ## 6. 실행 방법
