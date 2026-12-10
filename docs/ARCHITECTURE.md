@@ -16,7 +16,7 @@
 
 | 항목 | 상태 |
 | --- | --- |
-| `GET /api/users/me`의 스터디 정보 조합 위치, 닉네임 조회 계약 | **[확인 필요 11-3, 11-9]** §6.1 |
+| 닉네임 조회 계약(`user` 쪽 Reader 이름) | **[확인 필요 11-9]** §6.1 |
 
 ## 2. 패키지 구조
 
@@ -106,27 +106,28 @@ interface StudyJpaRepository extends JpaRepository<Study, Long>, StudyRepository
 user ◀── study ◀── problemset ◀── learning ◀── meeting
 ```
 
-- **오른쪽은 왼쪽을 불러도 되지만, 왼쪽은 오른쪽을 부르지 않는다.** 순환을 막기 위해서다.
-- 학습은 오늘의 학습을 만들 때 "열린 범위"가 필요하지만 meeting을 직접 부르지 않는다. learning의 application에 `OpenRangeReader` **인터페이스만** 두고, 구현은 meeting이 한다 (의존성 역전).
+위 그림은 **쓰기 계약(`~Writer`)이 가는 방향**이다. 읽기 계약은 이 방향에 묶이지 않는다.
+
+- **읽기 계약(`~Reader`)은 방향 제한이 없다.** 어느 도메인이든 필요한 도메인의 Reader를 부를 수 있다. 예: user가 `GET /api/users/me`의 소속 스터디를 만들려고 study의 `StudyAccessReader`를 부른다.
+- **쓰기 계약(`~Writer`)은 위 그림의 방향을 지킨다.** 오른쪽은 왼쪽을 쓸 수 있지만, 왼쪽은 오른쪽을 쓰지 않는다. 지금 계약 중 Writer는 모두 meeting이 왼쪽을 부르는 것이다 (`QuestionWriter`, `ProblemSetWriter`, `ReviewScheduleWriter`).
+- **순환을 막는 규칙**: 계약 구현 클래스는 **자기 도메인의 Repository만 주입받는다.** 자기 도메인의 Service나 다른 도메인의 계약은 주입받지 않는다. 읽기 계약이 서로를 부르는 구조(예: learning ↔ meeting)에서도 Spring 빈 순환이 생기지 않게 하기 위해서다.
+- 다른 도메인은 application 계약으로만 부른다는 규칙(§4)은 그대로다.
 
 ```java
-// learning/application/OpenRangeReader.java (B가 정의)
-public interface OpenRangeReader {
-    Optional<CurrentRangeInfo> currentRange(Long studyId);                     // 진행 중인 모임과 범위 문제(범위 순서)
-    List<PreviousRangeQuestionInfo> previousRangeQuestions(Long studyId);      // 이전 범위 문제(범위 순서)와 그 모임
-    boolean isOpen(Long studyId, Long questionId);                             // 현재·이전 범위에 들어간 문제인가
+// meeting/application/OpenRangeReader.java (C가 제공, B가 사용)
+@Component
+public class OpenRangeReader {
+    public Optional<CurrentRangeInfo> currentRange(Long studyId) { ... }                     // 진행 중인 모임과 범위 문제(범위 순서)
+    public List<PreviousRangeQuestionInfo> previousRangeQuestions(Long studyId) { ... }      // 이전 범위 문제(범위 순서)와 그 모임
+    public boolean isOpen(Long studyId, Long questionId) { ... }                             // 현재·이전 범위에 들어간 문제인가
 }
 
-// learning/application/dto
+// meeting/application/dto
 public record CurrentRangeInfo(Long meetingId, String meetingTitle, LocalDate meetingDate, List<Long> questionIds) {}
 public record PreviousRangeQuestionInfo(Long questionId, Long meetingId, String meetingTitle) {}
-
-// meeting/application/MeetingOpenRangeReader.java (C가 구현)
-@Component
-class MeetingOpenRangeReader implements OpenRangeReader { ... }
 ```
 
-- 개발 초반에는 B가 고정된 문제 목록을 돌려주는 **가짜 구현**(테스트용)을 넣고 먼저 개발한다. C의 구현이 완성되면 바뀐다.
+- C의 구현이 완성되기 전에는 B가 테스트에서 `@MockitoBean`으로 `OpenRangeReader`를 바꿔 넣고 먼저 개발한다.
 
 - `meetingTitle`은 오늘의 학습 응답의 `meeting.title`과 `carryOver.items[].meetingTitle`에 쓴다 ([API_SPEC.md §6](API_SPEC.md#6-개인-학습-기획서-65-66-67)).
 
@@ -134,11 +135,12 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 
 모든 계약의 공통 규칙:
 
-- 계약 인터페이스는 **제공하는 쪽**의 application에, 넘기는 값(`~Info`)은 그 application/dto에 `record`로 둔다. `OpenRangeReader`만 예외로 learning에 두고 meeting이 구현한다.
+- 계약 인터페이스는 **제공하는 쪽**의 application에, 넘기는 값(`~Info`)은 그 application/dto에 `record`로 둔다.
 - 권한 확인은 **부르는 쪽** Service가 먼저 한다. 계약은 권한을 다시 확인하지 않는다.
 - 결과가 없으면 예외 대신 `Optional.empty()` 또는 빈 목록을 돌려준다. 예외를 던지는 것은 `StudyAccessReader`의 `require~` 메서드뿐이다.
 - 계약은 새 트랜잭션을 열지 않는다 (기본 전파 `REQUIRED`). 부르는 쪽의 트랜잭션에 참여한다.
 - `QuestionInfo.studyId`는 그 문제가 속한 문제집의 스터디다(`problem_set.study_id`). 부르는 쪽은 이 값으로 다른 스터디의 문제가 섞이지 않았는지 확인한다 (예: 모임 범위 지정과 남은 문제 조회, [API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)).
+- `MembershipInfo.role`은 `StudyRole`의 이름(`LEADER`, `MEMBER`)을 문자열로 담는다. 다른 도메인에 study의 enum을 노출하지 않기 위해서다.
 - `getQuestions`는 없는 id를 예외 없이 결과에서 뺀다. 부르는 쪽은 돌려받은 개수가 요청보다 적으면 없는 문제가 섞였다고 판단한다 (모임 범위 지정에서는 404 `NOT_FOUND`).
 
 ```java
@@ -146,18 +148,21 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 public record QuestionInfo(Long questionId, Long studyId, Long problemSetId, String problemSetTitle,
                            int orderNo, String content, String modelAnswer, String criterion) {}
 
+// study/application/dto (C)
+public record MembershipInfo(Long studyId, String studyName, String role) {}
+
 // learning/application/dto (B)
 public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCount, int xCount, int confidentWrong) {}
 ```
 
 | 계약 | 부르는 쪽 → 제공하는 쪽 | 클래스와 메서드 |
 | --- | --- | --- |
-| 권한 확인 | 모두 → study (C) | `StudyAccessReader.requireMember(userId, studyId)`, `requireLeader(userId, studyId)`: 아니면 403 `NOT_STUDY_MEMBER`·`NOT_STUDY_LEADER`. `currentStudyId(userId)` → `Optional<Long>` |
+| 권한 확인 | 모두 → study (C) | `StudyAccessReader.requireMember(userId, studyId)`, `requireLeader(userId, studyId)`: 아니면 403 `NOT_STUDY_MEMBER`·`NOT_STUDY_LEADER`. `currentStudyId(userId)` → `Optional<Long>`, `currentMembership(userId)` → `Optional<MembershipInfo>`(스터디가 없으면 empty. `GET /api/users/me`의 `study`를 채울 때 부른다) |
 | 활동 중인 구성원 | learning, meeting → study (C) | `StudyAccessReader.activeMemberIds(studyId)` → `List<Long>` |
 | 문제 읽기 | learning, meeting → problemset (A) | `QuestionReader.getQuestion(questionId)` → `Optional<QuestionInfo>`, `getQuestions(questionIds)` → `List<QuestionInfo>`(요청 순서, 없는 id는 빠짐. 여러 문제를 한 번에: 오늘의 학습, 토론 후보, 모임 범위 지정의 스터디 확인과 문제집 사용 표시), `questionsOf(problemSetId)` → `List<QuestionInfo>`(문제집 안 순서, 없는 문제집이면 빈 목록: 범위로 고를 수 있는 남은 문제) |
 | O 기준 변경 | meeting → problemset (A) | `QuestionWriter.changeCriterion(questionId, newCriterion)` |
 | 문제집 사용 표시 | meeting → problemset (A) | `ProblemSetWriter.markInUse(problemSetIds)`, `unmarkInUse(problemSetIds)`. 모임 범위를 정하거나 바꾸거나 모임을 취소할 때. 범위는 문제 단위이므로 범위에 든 문제의 문제집을 켜고, 그 문제집의 문제가 어느 범위에도 남지 않았을 때만 끈다 ([API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)) |
-| 학습 범위 제공 | learning → `OpenRangeReader` (구현: meeting, C) | 위 인터페이스 |
+| 학습 범위 제공 | learning → meeting (C) | `OpenRangeReader`(위 코드) |
 | 첫 풀이 통계 | meeting → learning (B) | `LearningStatReader.firstAttemptStats(studyId, questionIds)` → `List<FirstAttemptStatInfo>`(`questionIds` 순서, 푼 사람이 없어도 0으로 포함). 문제별 집계만 주고, 정답률과 후보 사유는 meeting이 계산한다 |
 | 범위 진행 현황 | meeting → learning (B) | `LearningStatReader.completedCountByMember(studyId, questionIds)` → `Map<Long, Integer>`(userId → 첫 풀이 채점 완료 수). ACTIVE 구성원은 0이어도 모두 포함 |
 | 공동 복습 반영 | meeting → learning (B) | `ReviewScheduleWriter.pullForwardReview(studyId, questionId, LocalDate latest)` → 바꾼 인원 수. 그 문제의 복습 상태가 있는 ACTIVE 구성원만 다음 복습일을 `min(기존, latest)`로 바꾸고 단계는 유지한다 |
@@ -173,7 +178,6 @@ public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCoun
 
 | 번호 | 내용 |
 | --- | --- |
-| 11-3 | `GET /api/users/me`는 소속 스터디(`study`)를 내려줘야 하지만, user는 study를 부를 수 없다(user가 가장 왼쪽). API를 조합하는 위치나 역전 인터페이스를 정해야 한다 |
 | 11-9 | 닉네임 조회 계약이 없다. study(구성원 목록), problemset(`uploaderNickname`), meeting(학습 현황 `members[].nickname`)이 user의 닉네임을 필요로 한다. 방향상 호출은 가능하므로 `user` 쪽 계약(예: Reader) 이름만 정하면 된다 |
 
 ## 7. 공통 규칙
