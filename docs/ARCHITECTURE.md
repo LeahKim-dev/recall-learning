@@ -179,7 +179,8 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 - 권한 확인은 **부르는 쪽** Service가 먼저 한다. 계약은 권한을 다시 확인하지 않는다.
 - 결과가 없으면 예외 대신 `Optional.empty()` 또는 빈 목록을 돌려준다. 예외를 던지는 것은 `StudyAccessReader`의 `require~` 메서드뿐이다.
 - 계약은 새 트랜잭션을 열지 않는다 (기본 전파 `REQUIRED`). 부르는 쪽의 트랜잭션에 참여한다.
-- `QuestionInfo.studyId`는 그 문제가 속한 문제집의 스터디다(`problem_set.study_id`). 부르는 쪽은 이 값으로 다른 스터디의 문제가 섞이지 않았는지 확인한다 (예: 모임 범위 지정, [API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)).
+- `QuestionInfo.studyId`는 그 문제가 속한 문제집의 스터디다(`problem_set.study_id`). 부르는 쪽은 이 값으로 다른 스터디의 문제가 섞이지 않았는지 확인한다 (예: 모임 범위 지정과 남은 문제 조회, [API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)).
+- `getQuestions`는 없는 id를 예외 없이 결과에서 뺀다. 부르는 쪽은 돌려받은 개수가 요청보다 적으면 없는 문제가 섞였다고 판단한다 (모임 범위 지정에서는 404 `NOT_FOUND`).
 
 ```java
 // problemset/application/dto (A)
@@ -194,7 +195,7 @@ public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCoun
 | --- | --- | --- |
 | 권한 확인 | 모두 → study (C) | `StudyAccessReader.requireMember(userId, studyId)`, `requireLeader(userId, studyId)`: 아니면 403 `NOT_STUDY_MEMBER`·`NOT_STUDY_LEADER`. `currentStudyId(userId)` → `Optional<Long>` |
 | 활동 중인 구성원 | learning, meeting → study (C) | `StudyAccessReader.activeMemberIds(studyId)` → `List<Long>` |
-| 문제 읽기 | learning, meeting → problemset (A) | `QuestionReader.getQuestion(questionId)` → `Optional<QuestionInfo>`, `getQuestions(questionIds)` → `List<QuestionInfo>`(요청 순서, 여러 문제를 한 번에: 오늘의 학습, 토론 후보), `questionsOf(problemSetId)` → `List<QuestionInfo>`(문제집 안 순서: 모임 범위 고르기) |
+| 문제 읽기 | learning, meeting → problemset (A) | `QuestionReader.getQuestion(questionId)` → `Optional<QuestionInfo>`, `getQuestions(questionIds)` → `List<QuestionInfo>`(요청 순서, 없는 id는 빠짐. 여러 문제를 한 번에: 오늘의 학습, 토론 후보, 모임 범위 지정의 스터디 확인과 문제집 사용 표시), `questionsOf(problemSetId)` → `List<QuestionInfo>`(문제집 안 순서, 없는 문제집이면 빈 목록: 범위로 고를 수 있는 남은 문제) |
 | O 기준 변경 | meeting → problemset (A) | `QuestionWriter.changeCriterion(questionId, newCriterion)` |
 | 문제집 사용 표시 | meeting → problemset (A) | `ProblemSetWriter.markInUse(problemSetIds)`, `unmarkInUse(problemSetIds)`. 모임 범위를 정하거나 바꿀 때. 범위는 문제 단위이므로 범위에 든 문제의 문제집을 켜고, 그 문제집의 문제가 어느 범위에도 남지 않았을 때만 끈다 ([API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)) |
 | 학습 범위 제공 | learning → `OpenRangeReader` (구현: meeting, C) | 위 인터페이스 |
