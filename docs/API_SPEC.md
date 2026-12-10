@@ -113,7 +113,7 @@ server: {
 | 409 | ACTIVE_MEETING_EXISTS | 진행 중인 모임이 이미 있음 |
 | 409 | LEARNING_STARTED | 학습이 시작된 범위를 바꾸려 함 |
 | 409 | PROBLEM_SET_IN_USE | 학습 범위에 쓰인 문제집을 지우려 함 |
-| 409 | PROBLEM_SET_ALREADY_USED | 이미 다른 모임의 범위에 들어갔던 문제집을 범위로 고름 **[제안, 미결정 10-8]** |
+| 409 | QUESTION_ALREADY_IN_RANGE | 이미 다른 모임의 범위에 들어간 문제를 범위로 고름. `details`에 문제 id |
 | 409 | ATTEMPT_IN_PROGRESS | 채점을 끝내지 않은 풀이가 있음. `details`에 attemptId |
 | 409 | ALREADY_GRADED | 이미 채점한 풀이 |
 | 409 | MEETING_COMPLETED | 이미 완료된 모임 |
@@ -144,6 +144,7 @@ server: {
 | 문제집 | GET | /api/studies/{studyId}/problem-sets | 보관함 목록 | 구성원 | P0 |
 | 문제집 | GET | /api/problem-sets/{setId} | 문제집 상세 | 구성원 | P0 |
 | 문제집 | DELETE | /api/problem-sets/{setId} | 문제집 삭제 (범위에 쓰이기 전만) | 올린 사람 | P0 |
+| 모임 | GET | /api/studies/{studyId}/meetings/range-options | 범위로 고를 수 있는 남은 문제 | 스터디장 | P0 |
 | 모임 | POST | /api/studies/{studyId}/meetings | 모임과 학습 범위 지정 | 스터디장 | P0 |
 | 모임 | GET | /api/studies/{studyId}/meetings/current | 진행 중인 모임 | 구성원 | P0 |
 | 모임 | PATCH | /api/meetings/{meetingId} | 모임 날짜·범위 변경 | 스터디장 | P0 |
@@ -163,7 +164,7 @@ server: {
 | 모임 | PUT | /api/meetings/{meetingId}/agenda/{questionId}/result | 토론 결과와 O 기준 개선 | 스터디장 | P0 |
 | 모임 | POST | /api/meetings/{meetingId}/complete | 모임 완료와 공동 복습 반영 | 스터디장 | P0 |
 
-원본 표기: "P0 29개 (Spring Security 기본 제공 2개 포함), P1 5개". **[확인 필요 11-1]** 위 표를 세면 P0 30개, P1 5개(전체 35개)입니다.
+원본 표기: "P0 29개 (Spring Security 기본 제공 2개 포함), P1 5개". **[확인 필요 11-1]** 위 표를 세면 P0 31개, P1 5개(전체 36개)입니다. 31개에는 범위를 문제 단위로 바꾸며 추가한 `range-options`가 들어 있습니다.
 
 ## 2. 회원 (OAuth 로그인)
 
@@ -358,7 +359,7 @@ server: {
 ]
 ```
 
-- `inUse`: 모임의 학습 범위에 들어간 적이 있는지 (`problem_set.in_use`). true면 삭제할 수 없다.
+- `inUse`: 이 문제집의 문제가 하나라도 모임의 학습 범위에 들어갔는지 (`problem_set.in_use`). true면 삭제할 수 없다.
 - `in_use`는 A(problemset)가 스스로 계산하지 않는다. 모임 범위 정보는 C(meeting)에 있고 problemset은 meeting을 부를 수 없으므로([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)), **meeting이 모임 범위를 정할 때 problemset의 계약 `ProblemSetWriter.markInUse`를 불러 켜 둔다.** problemset은 자기 열만 본다. **[확정]** 정본(명세 최신본)의 설계
 
 ### GET /api/problem-sets/{setId}
@@ -389,23 +390,45 @@ server: {
 
 ```json
 // 요청
-{ "title": "12/16 운영체제 모임", "meetingDate": "2026-12-16", "problemSetIds": [10, 11] }
+{ "title": "12/16 운영체제 모임", "meetingDate": "2026-12-16", "questionIds": [101, 102, 103, 201, 202] }
 // 201
 {
   "id": 5,
   "title": "12/16 운영체제 모임",
   "meetingDate": "2026-12-16",
   "status": "IN_PROGRESS",
-  "problemSets": [ { "id": 10, "title": "운영체제 3장", "questionCount": 20 } ],
-  "totalQuestions": 40
+  "problemSets": [
+    { "id": 10, "title": "운영체제 3장", "questionCount": 3 },
+    { "id": 11, "title": "운영체제 4장", "questionCount": 2 }
+  ],
+  "totalQuestions": 5
 }
 ```
 
 - 스터디장만. 진행 중인 모임이 있으면 409 `ACTIVE_MEETING_EXISTS`.
-- 범위는 문제집 단위로 고른다. 문제 순서는 `problemSetIds` 순서, 문제집 안의 문제 순서를 따른다.
+- 범위는 **문제 단위**로 고른다. 범위 안 순서는 `questionIds`의 순서다.
+- 화면은 문제집과 개수를 고르게 하고, `range-options`의 `remainingQuestionIds` 앞에서부터 그 개수만큼 담아 보낸다. 개수를 비우면 남은 문제 전체다. 문제를 빼거나 더하는 수동 선택은 나중에 화면에만 붙이면 되고, 이 API는 바뀌지 않는다.
+- 응답의 `problemSets`는 범위에 든 문제의 문제집별 요약이고, `questionCount`는 그 문제집에서 범위에 든 문제 수다.
 - `meetingDate`는 오늘 이후여야 한다. **[확인 필요 11-5]** 오늘 포함 여부와 위반 시 오류 코드
-- 같은 트랜잭션에서 고른 문제집에 `ProblemSetWriter.markInUse(problemSetIds)`를 부른다 (4장 `inUse`).
-- **이미 다른 모임의 범위에 들어갔던 문제집(`in_use = true`)은 고를 수 없다** (409 `PROBLEM_SET_ALREADY_USED`, **[제안, 미결정 10-8]**). 다시 고를 수 있게 하면 이미 푼 문제가 `totalQuestions`, 진행률, 토론 후보에 섞여서 기획서 6.4의 "이미 학습한 문제는 신규 문제로 중복 등록하지 않는다"를 지키기 어렵다. 이전 범위에서 못 푼 문제는 `carryOver`로 계속 나온다.
+- `questionIds`는 비어 있으면 안 되고, 같은 id가 두 번 있으면 400 `VALIDATION_ERROR`.
+- 같은 트랜잭션에서 고른 문제가 속한 문제집에 `ProblemSetWriter.markInUse(problemSetIds)`를 부른다 (4장 `inUse`).
+- **문제집은 다시 고를 수 있다.** 이전 모임에서 그 문제집의 일부만 썼다면, 다음 모임에서 남은 문제를 이어서 고른다.
+- **같은 문제는 두 모임의 범위에 들어갈 수 없다** (409 `QUESTION_ALREADY_IN_RANGE`, `details`에 겹친 문제 id). 이미 푼 문제가 `totalQuestions`, 진행률, 토론 후보에 섞이지 않게 해서 기획서 6.4의 "이미 학습한 문제는 신규 문제로 중복 등록하지 않는다"를 지킨다. 동시에 두 모임이 같은 문제를 고르면 DB 고유 제약이 하나만 통과시킨다 ([ERD.md §5](ERD.md#5-고유-제약)). 이전 범위에서 못 푼 문제는 `carryOver`로 계속 나온다.
+
+### GET /api/studies/{studyId}/meetings/range-options
+
+```json
+// GET /api/studies/3/meetings/range-options?problemSetIds=10,11
+[
+  { "problemSetId": 10, "title": "운영체제 3장", "questionCount": 100, "remainingQuestionIds": [111, 112, 113] },
+  { "problemSetId": 11, "title": "운영체제 4장", "questionCount": 20, "remainingQuestionIds": [] }
+]
+```
+
+- 스터디장만. 모임 범위를 고르는 화면에서 쓴다.
+- `remainingQuestionIds`: 그 문제집에서 아직 어느 모임의 범위에도 들어가지 않은 문제를 **문제집 안 순서**로 준다. 남은 문제 수는 이 배열의 길이다.
+- 범위를 바꾸는 중(PATCH)이면 화면은 지금 모임의 범위에 든 문제를 이 목록과 따로 보여 준다. 지금 모임의 문제는 "이미 들어간 문제"라 이 목록에 나오지 않는다.
+- meeting은 문제집별 문제 목록을 problemset(A)의 계약으로 받는다. 계약 이름과 모양은 도메인 간 계약 확정 때 정한다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
 
 ### GET /api/studies/{studyId}/meetings/current
 
@@ -414,12 +437,13 @@ server: {
 ### PATCH /api/meetings/{meetingId}
 
 ```json
-{ "title": "12/17 운영체제 모임", "meetingDate": "2026-12-17", "problemSetIds": [10, 11] }
+{ "title": "12/17 운영체제 모임", "meetingDate": "2026-12-17", "questionIds": [101, 102, 103, 104] }
 ```
 
 - 스터디장만. 바꿀 항목만 보낸다.
 - 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 날짜와 범위는 409 `LEARNING_STARTED`. 제목은 언제든 바꿀 수 있다.
-- 범위를 바꾸면 새로 들어간 문제집은 `markInUse`, 빠진 문제집은 `ProblemSetWriter.unmarkInUse`를 같은 트랜잭션에서 부른다. 아직 아무도 풀지 않았을 때만 범위를 바꿀 수 있으므로, 빠진 문제집은 쓰인 적이 없는 것과 같다.
+- `questionIds`를 보내면 범위 전체를 그 목록으로 바꾼다. 규칙은 POST와 같고, 지금 모임에 이미 든 문제는 다시 보내도 된다.
+- 범위를 바꾸면 새로 들어간 문제의 문제집은 `markInUse`, 빠진 문제의 문제집 중 **그 문제집의 문제가 어느 모임의 범위에도 남아 있지 않은 것**만 `ProblemSetWriter.unmarkInUse`를 같은 트랜잭션에서 부른다. 다른 모임 범위에 그 문제집의 문제가 남아 있으면 `in_use`는 그대로 true다. 아직 아무도 풀지 않았을 때만 범위를 바꿀 수 있으므로, 빠진 문제는 쓰인 적이 없는 것과 같다.
 
 ### GET /api/meetings/{meetingId}/progress
 
@@ -479,6 +503,7 @@ server: {
 - `newLearning`은 **현재 범위만** 다룬다. 진행 중인 모임이 없으면 `meeting`과 `newLearning`은 `null`.
 - 여기서 "풀었다"는 **첫 답안을 제출했다**(풀이 기록이 생겼다)는 뜻이다. 채점 전인 풀이는 `unfinishedAttempts`로 따로 나오므로 신규 문제로 다시 나오지 않는다.
 - `remaining`: 현재 범위에서 아직 풀지 않은 문제 수 (지금 시점).
+- `items[].order`: 그 문제의 **문제집 안 번호**(`question.order_no`)다. 화면은 "운영체제 4장 · 23번"처럼 보여 준다. 범위 안 순서가 아니다.
 - **권장량은 하루 동안 바뀌지 않게 계산한다.** 요청할 때마다 "지금 남은 수"로 다시 나누면, 권장량만큼 풀고 다시 열었을 때 새 권장량이 또 나와서 오늘 할 일이 끝나지 않는다.
 
 ```
@@ -689,11 +714,13 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 남은 일수 0 | GET /api/learning/today | recommendedToday null, 오류 없음 |
 | 권장량만큼 푼 뒤 다시 요청 | 권장량만큼 제출 → GET /api/learning/today | recommendedToday 그대로, doneToday = recommendedToday, newLearning.items 비어 있음 |
 | 다음 날 권장량 | 다음 날로 고정한 Clock → GET /api/learning/today | 새 startRemaining과 daysLeft로 다시 계산, doneToday 0 |
-| 모임 범위 지정 후 사용 표시 | POST /api/studies/{id}/meetings → GET /api/studies/{id}/problem-sets | 고른 문제집의 inUse가 true |
-| 학습 시작 전 범위에서 뺀 문제집 | PATCH /api/meetings/{id} (범위 변경) → GET 보관함 | 뺀 문제집의 inUse가 false, 삭제 가능 |
+| 모임 범위 지정 후 사용 표시 | POST /api/studies/{id}/meetings → GET /api/studies/{id}/problem-sets | 고른 문제의 문제집 inUse가 true |
+| 학습 시작 전 범위에서 뺀 문제 | PATCH /api/meetings/{id} (범위 변경) → GET 보관함 | 그 문제집의 문제가 어느 범위에도 없으면 inUse false·삭제 가능, 남아 있으면 true |
 | 범위에 쓰인 문제집 삭제 | DELETE /api/problem-sets/{id} | 409 PROBLEM_SET_IN_USE |
 | 모임 만들기 중 오류 | POST /api/studies/{id}/meetings | 모임과 inUse 표시 모두 롤백 |
-| 쓰였던 문제집을 다시 범위로 | POST /api/studies/{id}/meetings | 409 PROBLEM_SET_ALREADY_USED (10-8 결정에 따름) |
+| 쓰였던 문제집의 남은 문제로 범위 | POST /api/studies/{id}/meetings | 성공, range-options의 남은 문제가 줄어듦 |
+| 이미 범위에 든 문제를 다시 범위로 | POST /api/studies/{id}/meetings | 409 QUESTION_ALREADY_IN_RANGE |
+| 두 모임이 같은 문제를 동시에 고름 | 범위 지정 요청 동시 두 번 | 하나만 성공 |
 | 탈퇴한 구성원의 공동 복습 | 탈퇴 → POST /api/meetings/{id}/complete | 탈퇴한 사람의 복습일은 그대로 |
 | O 기준 변경 후 기존 기록 | PUT .../result → GET /api/attempts/{id} | 당시 기준 그대로 |
 | 풀이 중 O 기준 변경 | 제출 → 기준 변경 → 채점 | 제출 당시 기준 유지 |
@@ -704,7 +731,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 원본 명세의 미결정 목록입니다(다음 회의 12/11). 이 문서에서 임의로 확정하지 않습니다. 결정되면 관련 문서 본문에 반영하고 이 표에서 뺍니다.
 
-결정되어 반영한 항목: 10-12 base package `com.recall` ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)), 10-13 파일명 규칙 ([CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)), 10-14 문제집 보관 관계는 A가 `problem_set.study_id`로 관리 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
+결정되어 반영한 항목: 10-8 모임 범위는 문제 단위이고 문제집은 다시 고를 수 있으며 같은 문제만 두 범위에 못 들어감 ([§5](#5-모임과-학습-범위-기획서-64-68)), 10-12 base package `com.recall` ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)), 10-13 파일명 규칙 ([CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)), 10-14 문제집 보관 관계는 A가 `problem_set.study_id`로 관리 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
 
 | 번호 | 정할 것 | 명세의 제안 | 상태 |
 | --- | --- | --- | --- |
@@ -715,7 +742,6 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 10-5 | 공통 취약 문제의 정답률 기준값 | 0.5 이하 | 미결정 |
 | 10-6 | 첫 답변 목록에 내 답 표시(`mine`) 여부 | 없음 | 미결정 |
 | 10-7 | 모임 완료 시 안건마다 결과가 꼭 있어야 하는지. 기획서에는 "안건 없이 완료 불가" 조건이 없으므로, 정해지면 기획서 6.13에도 반영 | 결과는 선택, 안건은 필수 | 미결정 |
-| 10-8 | 이미 범위에 쓰였던 문제집을 다시 범위로 고를 수 있는지 | 막는다, 409 `PROBLEM_SET_ALREADY_USED` | 미결정 |
 | 10-9 | React와 API를 잇는 방식. 다른 주소로 띄우면 CORS 설정과 쿠키 설정이 달라진다 (0.2) | 개발은 Vite proxy, 배포는 Nginx로 한 주소에 묶음 | 미결정 |
 | 10-10 | 토큰을 담는 곳 | Access Token은 프론트엔드 메모리, Refresh Token은 HttpOnly 쿠키 | 미결정 |
 | 10-11 | Entity 방식 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)). 개발 착수(12/11) 전에 정해야 첫 Entity 코드를 쓸 수 있다 | 두 방식을 모두 적어 둠 | 미결정 |
