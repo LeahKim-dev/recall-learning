@@ -16,8 +16,6 @@
 
 | 항목 | 상태 |
 | --- | --- |
-| Entity 방식 (domain Entity와 JPA Entity 분리 여부) | **[미결정 10-11]** §5 |
-| 도메인 간 계약의 클래스·메서드 이름 | **[제안]** 담당자끼리 확정 (§6) |
 | `GET /api/users/me`의 스터디 정보 조합 위치, 닉네임 조회 계약 | **[확인 필요 11-3, 11-9]** §6.1 |
 
 ## 2. 패키지 구조
@@ -36,7 +34,7 @@ com.recall
     ├─ presentation        Controller
     ├─ application         Service, 다른 도메인에 제공하는 계약, dto/ (Request, Response, Info)
     ├─ domain              Entity, enum, 도메인 서비스, Repository 인터페이스, ErrorCode
-    └─ infrastructure      Repository 구현, 외부 연동(OAuth, JWT), (방식 2일 때) JPA Entity와 Mapper
+    └─ infrastructure      Repository 구현(Spring Data 인터페이스), 외부 연동(OAuth, JWT)
 ```
 
 - 토론은 따로 패키지를 두지 않고 `meeting`에 둔다. 안건과 토론 결과가 모임에 속하는 데이터이기 때문이다.
@@ -64,31 +62,22 @@ com.recall
 | presentation | Controller. 요청 검증(`@Valid`), 로그인 사용자 id 꺼내기, Service 호출만 한다 | 같은 도메인의 application |
 | application | Service(트랜잭션 경계. UseCase 인터페이스는 구현이 둘 이상일 때만 둔다), 다른 도메인에 제공하는 계약 클래스, `dto/`(Request, Response, Info) | 같은 도메인의 domain, **다른 도메인의 application** |
 | domain | Entity, VO, enum, 도메인 서비스(계산 규칙), DomainEvent, Repository 인터페이스, ErrorCode. VO와 DomainEvent는 필요할 때 둔다 | 같은 도메인의 domain, `global` |
-| infrastructure | Repository 구현, 외부 연동(OAuth, JWT 등), JPA Entity와 Mapper(방식 2일 때만, §5) | 같은 도메인의 domain |
+| infrastructure | Repository 구현(Spring Data 인터페이스, §5), 외부 연동(OAuth, JWT 등) | 같은 도메인의 domain |
 
 - **다른 도메인은 application 계층으로만 부른다.** 다른 도메인의 Entity, Repository를 직접 쓰지 않는다. 계약은 §6에 적는다.
 - **다른 도메인의 Entity는 id(Long)로만 가리킨다.** 같은 도메인 안에서만 `@ManyToOne`을 쓴다. 예: `Question`은 `ProblemSet`을 `@ManyToOne`으로, `Attempt`는 문제를 `questionId`(Long)로 가리킨다. 패키지 사이에 JPA 연관관계가 생기면 한 도메인의 Entity를 바꿀 때 다른 담당자의 코드가 깨지기 때문이다. DB의 외래 키 제약은 그대로 건다 ([ERD.md §4](ERD.md#4-erd)).
 - 파일 이름은 [CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)을 따른다.
 
-## 5. Entity 방식 (미결정 10-11)
+## 5. Entity 방식
 
-계층 구성(§4)은 domain에 Entity, infrastructure에 JPA Entity와 Mapper를 둔다. 이것을 그대로 따르는 방식(방식 2)과, domain Entity에 JPA 어노테이션을 바로 붙이는 방식(방식 1)을 모두 적어 둔다. **이 문서는 어느 쪽도 고르지 않는다.** 개발 착수(12/11) 전에 정해야 첫 Entity 코드를 쓸 수 있다.
+**domain의 Entity에 JPA 어노테이션을 바로 붙인다 (합쳐 쓰기).** infrastructure에는 Spring Data 인터페이스 `{Entity}JpaRepository` 하나만 둔다. 엔티티 하나당 파일은 Entity, Repository, JpaRepository 3개다.
 
-어느 쪽으로 정해도 presentation, application, 계약(§6), ERD는 바뀌지 않는다. 바뀌는 것은 domain과 infrastructure 안쪽뿐이다.
+함께 지킬 규칙:
 
-| 항목 | 방식 1: 합쳐 쓰기 | 방식 2: 나눠 쓰기 (계층 구성 그대로) |
-| --- | --- | --- |
-| domain의 Entity | JPA 어노테이션이 붙은 클래스 (`@Entity`) | JPA를 모르는 순수 자바 클래스 |
-| infrastructure | `{Entity}JpaRepository` 하나 | `{Entity}JpaEntity`, `{Entity}Mapper`, `{Entity}JpaRepository`, `{Entity}RepositoryImpl` |
-| 엔티티 하나당 파일 (Repository 포함) | 3개 (Entity, Repository, JpaRepository) | 6개 (Entity, Repository, JpaEntity, Mapper, JpaRepository, RepositoryImpl) |
-| 상태 변경 저장 | 트랜잭션 안에서 Entity 값을 바꾸면 끝날 때 자동 반영 (변경 감지) | 도메인 객체를 바꾼 뒤 `repository.save()`를 **반드시** 불러야 함. Mapper가 JpaEntity로 옮긴다 |
-| 같은 패키지 안 연관관계 | Entity에 `@ManyToOne` | JpaEntity에만 `@ManyToOne`. 도메인 객체는 id나 하위 객체 목록으로 들고, Mapper가 이어 준다 |
-| 낙관적 락 (`version`) | `@Version` 필드 그대로 | 도메인 객체에도 `version`을 두고 Mapper가 주고받아야 함. 빠뜨리면 락이 동작하지 않는다 |
-| `BaseEntity` ([ERD.md §2](ERD.md#2-공통-필드)) | Entity가 상속 | JpaEntity가 상속. 도메인 객체에는 필요한 시각만 따로 둔다 |
-| 좋은 점 | 코드가 적고 Spring Data, 변경 감지를 그대로 쓴다 | 도메인 규칙을 DB 없이 단위 테스트하기 쉽다. JPA 설정이 도메인 코드에 섞이지 않는다 |
-| 걸리는 점 | 도메인 코드가 JPA에 묶인다 | 엔티티 11개 × 클래스 3개(도메인, JpaEntity, Mapper)가 늘고, 변환 누락이 새 버그가 된다 (8일 일정) |
-
-방식 1
+- Entity에 setter를 두지 않는다.
+- 기본 생성자는 `protected`, 생성은 정적 팩토리나 생성자로 한다.
+- 상태 변경은 의도가 드러나는 메서드로만 한다 (예: `attempt.grade(...)`, `meeting.complete(...)`).
+- 다른 도메인의 Entity는 id(Long)로만 가리킨다 (§4).
 
 ```java
 // study/domain/Study.java
@@ -108,38 +97,8 @@ interface StudyJpaRepository extends JpaRepository<Study, Long>, StudyRepository
 }
 ```
 
-방식 2
-
-```java
-// study/domain/Study.java  (JPA 어노테이션 없음)
-public class Study { private Long id; private String name; private String inviteCode; ... }
-
-// study/domain/StudyRepository.java  (방식 1과 같음)
-public interface StudyRepository { ... }
-
-// study/infrastructure/StudyJpaEntity.java
-@Entity @Table(name = "study")
-class StudyJpaEntity extends BaseEntity { ... }
-
-// study/infrastructure/StudyMapper.java
-class StudyMapper {
-    static Study toDomain(StudyJpaEntity e) { ... }
-    static StudyJpaEntity toJpaEntity(Study s) { ... }
-}
-
-// study/infrastructure/StudyJpaRepository.java
-interface StudyJpaRepository extends JpaRepository<StudyJpaEntity, Long> {
-    Optional<StudyJpaEntity> findByInviteCode(String inviteCode);
-}
-
-// study/infrastructure/StudyRepositoryImpl.java
-@Repository
-class StudyRepositoryImpl implements StudyRepository {
-    private final StudyJpaRepository jpa;
-    public Study save(Study s) { return StudyMapper.toDomain(jpa.save(StudyMapper.toJpaEntity(s))); }
-    ...
-}
-```
+- 트랜잭션 안에서 Entity 값을 바꾸면 끝날 때 자동으로 반영된다 (변경 감지). 같은 패키지 안 연관관계는 Entity에 `@ManyToOne`, 낙관적 락은 `@Version` 필드를 그대로 쓴다.
+- 검토했지만 고르지 않은 방식: domain은 순수 자바 클래스로 두고 infrastructure에 `{Entity}JpaEntity`·`{Entity}Mapper`·`{Entity}RepositoryImpl`을 두는 나눠 쓰기. 엔티티 11개를 8일에 만들기에는 클래스가 많이 늘고, `save()`·`version` 변환 누락이 저장 누락이나 낙관적 락 무력화로 이어진다. 도메인 규칙의 단위 테스트는 계산 규칙을 순수 클래스(`ReviewIntervalPolicy` 등)로 두어 해결한다.
 
 ## 6. 의존 방향과 도메인 간 계약
 

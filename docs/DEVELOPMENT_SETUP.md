@@ -43,7 +43,7 @@
 | `local` 프로필에서만 `/dev/login` | **[확정]** API 명세 2장. `local` 프로필은 만들었고, 기능은 회원 담당(A)이 구현 |
 | 버전, 빌드 도구, 그룹·아티팩트, 포트, 디렉터리 구조, 의존성, 환경 변수 이름 (§3~§5) | **[초기 설정안]** 적용함 |
 | base package `com.recall` | 정함 ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)). 적용함 |
-| Entity 방식 (domain Entity와 JPA Entity 분리 여부) | **[미결정 10-11]** 첫 Entity 작성 전에 정해야 함 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)) |
+| Entity 방식 | 정함: 합쳐 쓰기 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)) |
 | 프론트엔드 연결 방식 (Vite proxy, Nginx) | **[제안, 미결정 10-9]** |
 | API 문서화 도구, JWT 라이브러리 | 미정 |
 
@@ -126,13 +126,13 @@ recall-learning/
 | `MYSQL_ROOT_PASSWORD` | 로컬 MySQL root 비밀번호 | `compose.yaml` |
 | `JWT_SECRET` | HS256 서명 키 (API 명세 0.2) | 아직 없음 (회원·인증 구현 때) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth (API 명세 2장) | 아직 없음 |
-| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | Naver OAuth (우선순위 미결정 10-2) | 아직 없음 |
-| `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth (우선순위 미결정 10-2) | 아직 없음 |
+| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | Naver OAuth (P1, 10-2) | 아직 없음 |
+| `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth (P1, 10-2) | 아직 없음 |
 
 - **`.env`를 읽는 방법:** Docker Compose는 같은 폴더의 `.env`를 자동으로 읽습니다. 애플리케이션은 `local` 프로필일 때 `application-local.yml`의 `spring.config.import: optional:file:.env[.properties]`로 읽습니다. 실행 위치(작업 디렉터리)가 프로젝트 루트여야 합니다.
 - **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다.
 - 토큰 수명(Access 30분, Refresh 14일)은 미결정 10-1이다. 정해지면 설정값으로 둔다.
-- 각 OAuth 제공자 콘솔에 돌아오는 주소를 등록해야 한다. 로컬 주소의 포트(8080 / 5173)는 [확인 필요 11-2](API_SPEC.md#11-문서-정리-중-발견한-확인-사항)이다.
+- 각 OAuth 제공자 콘솔에 돌아오는 주소를 등록해야 한다. 로컬 주소는 Vite proxy 기준 `http://localhost:5173/login/oauth2/code/{provider}`이고, 콘솔 앱 등록과 값 관리는 A가 한다 ([API_SPEC.md §2](API_SPEC.md#2-회원-oauth-로그인)).
 
 ## 6. 실행 방법
 
@@ -224,7 +224,7 @@ Gradle은 따로 설치하지 않습니다. `./gradlew`가 맞는 버전을 받�
 
 첫 Entity·API 코드를 쓰기 전에 아래가 정해져야 합니다 ([API_SPEC.md §10](API_SPEC.md#10-정할-것)).
 
-- **[미결정 10-11]** Entity 방식: 정해지기 전에는 Entity 클래스를 만들지 않는다.
+- Entity 방식은 합쳐 쓰기로 정했다. Entity 규칙 4개를 지킨다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)).
 - 공통 오류 응답과 `BaseEntity`, 보안 설정의 담당: 공통 오류 응답·보안 설정은 A, `BaseEntity`·`JpaAuditingConfig`는 C ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)).
 
 ### 8.4 역할별 시작점
