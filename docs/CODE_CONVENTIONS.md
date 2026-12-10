@@ -11,8 +11,7 @@ Java 코드의 파일명 규칙과 도메인별 파일 구성을 정합니다.
 
 | 항목 | 상태 |
 | --- | --- |
-| Entity 방식에 따른 infrastructure 파일 (§3의 "방식 2만" 행) | **[미결정 10-11]** [ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11) |
-| 도메인별 파일 목록 (§5) | **[제안]** Entity 방식이 정해지면 확정한다 |
+| 도메인별 파일 목록 (§5) | **[제안]** 담당자가 구현하면서 바꿀 수 있다 |
 | Request·Response를 `record`로 만들기 (§2) | **[제안]** |
 | 코드 포매터, 정적 분석 도구, import 순서 | 정하지 않음. 필요하면 Issue로 제안 |
 
@@ -40,13 +39,10 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 도메인 서비스 | domain | 하는 일을 나타내는 명사 | `ReviewIntervalPolicy`, `DailyQuotaCalculator` |
 | Repository 인터페이스 | domain | `{Entity}Repository` | `AttemptRepository` |
 | Spring Data 인터페이스 | infrastructure | `{Entity}JpaRepository` | `AttemptJpaRepository` |
-| JPA Entity (방식 2만) | infrastructure | `{Entity}JpaEntity` | `AttemptJpaEntity` |
-| Mapper (방식 2만) | infrastructure | `{Entity}Mapper` | `AttemptMapper` |
-| Repository 구현 클래스 (방식 2만) | infrastructure | `{Entity}RepositoryImpl` | `AttemptRepositoryImpl` |
 | 오류 코드 | domain | `{도메인}ErrorCode` (global의 `ErrorCode` 인터페이스 구현) | `StudyErrorCode` |
 | 테스트 | test | 대상 클래스명 + `Test` | `AttemptServiceTest` |
 
-- "방식 2만" 행은 Entity 방식이 방식 2로 정해질 때만 쓴다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11), 미결정 10-11).
+- Entity는 JPA 어노테이션을 바로 붙이는 합쳐 쓰기라 `JpaEntity`, `Mapper`, `RepositoryImpl` 클래스는 만들지 않는다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)).
 
 ## 4. DTO와 오류 코드
 
@@ -56,16 +52,14 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 
 ## 5. 도메인별 파일 [제안]
 
-`com.recall` 아래 경로. 파일명은 §3을 따른 제안이며, 담당자가 구현하면서 바꿀 수 있다. Entity 방식(미결정 10-11)이 정해지면 이 목록을 확정한다.
+`com.recall` 아래 경로. 파일명은 §3을 따른 제안이며, 담당자가 구현하면서 바꿀 수 있다.
 
-아래 표의 infrastructure 칸은 **방식 1** 기준이다. **방식 2**로 정하면 domain의 Entity마다 infrastructure에 `{Entity}JpaEntity`, `{Entity}Mapper`, `{Entity}RepositoryImpl`이 더해진다 (예: study는 `StudyJpaEntity`, `StudyMapper`, `StudyRepositoryImpl`, `StudyMemberJpaEntity`, `StudyMemberMapper`, `StudyMemberRepositoryImpl`). domain의 Entity 이름과 나머지 계층은 같다.
-
-### global (공통 예외: A, 나머지: 담당 합의)
+### global (공통 예외·`SecurityConfig`·JWT 필터: A, `BaseEntity`·`JpaAuditingConfig`: C)
 
 | 위치 | 파일 |
 | --- | --- |
 | `global/config` | `SecurityConfig`, `JpaAuditingConfig`, `ClockConfig`(`Clock` 빈) |
-| `global/entity` | `BaseEntity` ([ERD.md §2](ERD.md#2-공통-필드). 방식 1은 Entity가, 방식 2는 JpaEntity가 상속) |
+| `global/entity` | `BaseEntity` ([ERD.md §2](ERD.md#2-공통-필드). 모든 Entity가 상속) |
 | `global/error` | `ErrorCode`(인터페이스), `BusinessException`, `ErrorResponse`, `GlobalExceptionHandler` |
 
 ### user (A)
