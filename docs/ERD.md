@@ -65,7 +65,7 @@ public abstract class BaseEntity {
 | learning | Attempt | userId, questionId, answer, confidence, criterionSnapshot, status(SUBMITTED/GRADED), result, gradedAt, firstFlag, openFlag | **기록**. 쌓기만 한다. 제출 시각 = createdAt |
 | learning | ReviewState | userId, questionId, step, nextReviewDate, lastConfidentWrong, version | **현재 상태**. (userId, questionId) 고유 |
 
-- 같은 패키지 안의 연관(`StudyMember.study`, `Question.problemSet`, `MeetingQuestion.meeting`, `AgendaItem.meeting`, `RefreshToken.user`)만 `@ManyToOne`이고, 나머지 `~Id` 필드는 Long이다. 방식 2에서는 `@ManyToOne`이 JpaEntity에만 붙는다.
+- 같은 패키지 안의 연관(`StudyMember.study`, `Question.problemSet`, `MeetingQuestion.meeting`, `AgendaItem.meeting`, `RefreshToken.user`)만 `@ManyToOne`이고, 나머지 `~Id` 필드는 Long이다.
 
 ### 3.2 User와 OAuth
 
