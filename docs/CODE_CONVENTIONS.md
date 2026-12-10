@@ -117,8 +117,8 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | presentation | `MeetingController` (모임, 범위, 진행 현황, 완료), `DiscussionController` (문제별 통계, 토론 후보, 안건, 토론 결과) |
 | application | `MeetingService`(만들기, 현재 모임, 변경, 진행 현황, 완료), `CandidateService`(통계, 후보), `AgendaService`(안건 확정·조회, 토론 결과), `MeetingOpenRangeReader`(learning의 `OpenRangeReader` 구현) |
 | application/dto | `CreateMeetingRequest`, `UpdateMeetingRequest`, `MeetingResponse`, `ProgressResponse`, `QuestionStatResponse`, `CandidateResponse`, `ConfirmAgendaRequest`, `AgendaItemResponse`, `SaveAgendaResultRequest`, `AgendaResultResponse`, `CompleteMeetingResponse` |
-| domain | `Meeting`, `MeetingProblemSet`, `AgendaItem`, `MeetingStatus`, `CandidateReason`, `CandidatePolicy`(후보 조건과 정렬), `MeetingRepository`, `MeetingProblemSetRepository`, `AgendaItemRepository`, `MeetingErrorCode` |
-| infrastructure | `MeetingJpaRepository`, `MeetingProblemSetJpaRepository`, `AgendaItemJpaRepository` |
+| domain | `Meeting`, `MeetingQuestion`, `AgendaItem`, `MeetingStatus`, `CandidateReason`, `CandidatePolicy`(후보 조건과 정렬), `MeetingRepository`, `MeetingQuestionRepository`, `AgendaItemRepository`, `MeetingErrorCode` |
+| infrastructure | `MeetingJpaRepository`, `MeetingQuestionJpaRepository`, `AgendaItemJpaRepository` |
 
 ## 6. 테스트
 

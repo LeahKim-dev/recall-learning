@@ -173,7 +173,7 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 | 활동 중인 구성원 | learning, meeting → study (C) | `StudyAccessReader.activeMemberIds(studyId)` |
 | 문제 읽기 | learning, meeting → problemset (A) | `QuestionReader.getQuestion(questionId)` → `QuestionInfo`, `questionIdsInOrder(problemSetIds)` |
 | O 기준 변경 | meeting → problemset (A) | `QuestionWriter.changeCriterion(questionId, newCriterion)` |
-| 문제집 사용 표시 | meeting → problemset (A) | `ProblemSetWriter.markInUse(problemSetIds)`, `unmarkInUse(problemSetIds)`. 모임 범위를 정하거나 바꿀 때 ([API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)) |
+| 문제집 사용 표시 | meeting → problemset (A) | `ProblemSetWriter.markInUse(problemSetIds)`, `unmarkInUse(problemSetIds)`. 모임 범위를 정하거나 바꿀 때. 범위는 문제 단위이므로 범위에 든 문제의 문제집을 켜고, 그 문제집의 문제가 어느 범위에도 남지 않았을 때만 끈다 ([API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)) |
 | 학습 범위 제공 | learning → `OpenRangeReader` (구현: meeting, C) | 위 인터페이스 |
 | 첫 풀이 통계 | meeting → learning (B) | `LearningStatReader.firstAttemptStats(studyId, questionIds)` → `List<FirstAttemptStatInfo>` 문제별 집계만 |
 | 범위 진행 현황 | meeting → learning (B) | `LearningStatReader.completedCountByMember(studyId, questionIds)` → `Map<Long, Integer>` |
@@ -183,7 +183,7 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 - 공동 복습 반영은 meeting의 모임 완료 트랜잭션 안에서 부른다. `ReviewScheduleWriter`는 자기 트랜잭션을 새로 열지 않는다 (기본 전파 `REQUIRED`). 그래야 일부 구성원에게만 반영되는 일이 없다 (기획서 8.3).
 - **문제집 보관 관계** (A 관리): MVP에서 문제집은 올린 스터디 하나에만 속하므로, 별도 테이블 없이 `problem_set.study_id`로 둔다. A는 스터디 id를 숫자로만 저장하고, 구성원 확인만 `StudyAccessReader`(C)로 한다.
   - 별도 테이블(`study_problem_set`, C 관리)로 두면 A↔C 호출이 업로드·보관함 목록·접근 확인 세 곳에서 늘어난다. 한 문제집을 여러 스터디가 쓰게 될 때(기획서 16장 3단계) 그 구조로 옮긴다.
-- 문제집이 모임에 쓰였는지는 C가 `ProblemSetWriter`로 `problem_set.in_use`에 표시해 두고, A는 그 열만 본다.
+- 문제집의 문제가 모임 범위에 들어갔는지는 C가 `ProblemSetWriter`로 `problem_set.in_use`에 표시해 두고, A는 그 열만 본다. 어느 문제가 어느 범위에 들었는지는 C의 `meeting_question`에만 있다.
 
 ### 6.1 계약에서 빠진 것 [확인 필요]
 
