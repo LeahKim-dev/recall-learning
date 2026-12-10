@@ -165,7 +165,7 @@ server: {
 | 모임 | PUT | /api/meetings/{meetingId}/agenda/{questionId}/result | 토론 결과와 O 기준 개선 | 스터디장 | P0 |
 | 모임 | POST | /api/meetings/{meetingId}/complete | 모임 완료와 공동 복습 반영 | 스터디장 | P0 |
 
-원본 표기: "P0 29개 (Spring Security 기본 제공 2개 포함), P1 5개". **[확인 필요 11-1]** 위 표를 세면 P0 31개, P1 6개(전체 37개)입니다. 범위를 문제 단위로 바꾸며 추가한 `range-options`(P0)와 모임 취소(P1)가 들어 있습니다.
+P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니다.
 
 ## 2. 회원 (OAuth 로그인)
 
@@ -764,7 +764,6 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 | 번호 | 내용 | 관련 위치 |
 | --- | --- | --- |
-| 11-1 | 전체 목록의 P0 개수: 원본은 29개라고 적었지만 표에는 30개(P1 5개, 전체 35개)가 있다 | §1 |
 | 11-2 | 로컬 OAuth 돌아오는 주소: 0.3은 `http://localhost:5173/...`(proxy 기준), 2장은 `http://localhost:8080/...` 등록을 안내한다. 10-9 결정과 함께 하나로 정한다 | §0.3, §2 |
 | 11-3 | `GET /api/users/me`의 `study` 정보를 만들려면 user가 study를 불러야 하는데, 의존 방향(user ◀ study)과 충돌한다. API를 study 쪽에서 조합할지, user 쪽에 계약 인터페이스를 둘지 정해야 한다 | §2, [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약) |
 | 11-4 | `GET /api/learning/questions/{id}` 응답 `type`의 값 목록이 없다 (`REVIEW` 외) | §6 |
