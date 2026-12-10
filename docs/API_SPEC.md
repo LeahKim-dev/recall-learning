@@ -144,7 +144,7 @@ server: {
 | 문제집 | GET | /api/studies/{studyId}/problem-sets | 보관함 목록 | 구성원 | P0 |
 | 문제집 | GET | /api/problem-sets/{setId} | 문제집 상세 | 구성원 | P0 |
 | 문제집 | DELETE | /api/problem-sets/{setId} | 문제집 삭제 (범위에 쓰이기 전만) | 올린 사람 | P0 |
-| 모임 | GET | /api/studies/{studyId}/meetings/range-options | 범위로 고를 수 있는 남은 문제 | 스터디장 | P0 |
+| 모임 | GET | /api/studies/{studyId}/meetings/range-options | 범위로 고를 수 있는 남은 문제 | 구성원 | P0 |
 | 모임 | POST | /api/studies/{studyId}/meetings | 모임과 학습 범위 지정 | 스터디장 | P0 |
 | 모임 | GET | /api/studies/{studyId}/meetings/current | 진행 중인 모임 | 구성원 | P0 |
 | 모임 | PATCH | /api/meetings/{meetingId} | 모임 날짜·범위 변경 | 스터디장 | P0 |
@@ -411,6 +411,7 @@ server: {
 - 응답의 `problemSets`는 범위에 든 문제의 문제집별 요약이고, `questionCount`는 그 문제집에서 범위에 든 문제 수다.
 - `meetingDate`는 오늘 이후여야 한다. **[확인 필요 11-5]** 오늘 포함 여부와 위반 시 오류 코드
 - `questionIds`는 비어 있으면 안 되고, 같은 id가 두 번 있으면 400 `VALIDATION_ERROR`.
+- 이 스터디 문제집의 문제가 아닌 id(없는 문제, 다른 스터디의 문제)가 있으면 404 `NOT_FOUND`. 다른 스터디 자료가 있는지 드러내지 않으려고 "없는 대상"과 같게 다룬다. 문제의 스터디는 `QuestionInfo.studyId`로 확인한다.
 - 같은 트랜잭션에서 고른 문제가 속한 문제집에 `ProblemSetWriter.markInUse(problemSetIds)`를 부른다 (4장 `inUse`).
 - **문제집은 다시 고를 수 있다.** 이전 모임에서 그 문제집의 일부만 썼다면, 다음 모임에서 남은 문제를 이어서 고른다.
 - **같은 문제는 두 모임의 범위에 들어갈 수 없다** (409 `QUESTION_ALREADY_IN_RANGE`, `details`에 겹친 문제 id). 이미 푼 문제가 `totalQuestions`, 진행률, 토론 후보에 섞이지 않게 해서 기획서 6.4의 "이미 학습한 문제는 신규 문제로 중복 등록하지 않는다"를 지킨다. 동시에 두 모임이 같은 문제를 고르면 DB 고유 제약이 하나만 통과시킨다 ([ERD.md §5](ERD.md#5-고유-제약)). 이전 범위에서 못 푼 문제는 `carryOver`로 계속 나온다.
@@ -425,7 +426,8 @@ server: {
 ]
 ```
 
-- 스터디장만. 모임 범위를 고르는 화면에서 쓴다.
+- 구성원. 스터디장이 범위를 고르는 화면에서 쓰고, 구성원도 다음에 남은 문제를 볼 수 있다.
+- `problemSetIds`에 이 스터디의 문제집이 아닌 id가 있으면 404 `NOT_FOUND`.
 - `remainingQuestionIds`: 그 문제집에서 아직 어느 모임의 범위에도 들어가지 않은 문제를 **문제집 안 순서**로 준다. 남은 문제 수는 이 배열의 길이다.
 - 범위를 바꾸는 중(PATCH)이면 화면은 지금 모임의 범위에 든 문제를 이 목록과 따로 보여 준다. 지금 모임의 문제는 "이미 들어간 문제"라 이 목록에 나오지 않는다.
 - meeting은 문제집별 문제 목록을 problemset(A)의 계약 `QuestionReader.questionsOf(problemSetId)`로 받고, 자기 `meeting_question`에 있는 문제를 뺀다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
