@@ -1,4 +1,4 @@
-# 로컬 개발용 MySQL입니다. 배포용 구성(nginx, app, mysql)은 배포 작업에서 따로 정합니다 (API_SPEC.md 미결정 10-9).
+# 로컬 개발용 MySQL입니다. 배포용 구성(nginx, app, mysql)은 배포 작업에서 따로 만듭니다 (API_SPEC.md §0.3, 10-9).
 # 실행: docker compose up -d   (같은 폴더의 .env 값을 사용합니다. .env.example 참고)
 name: recall-learning
 
