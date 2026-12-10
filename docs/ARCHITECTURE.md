@@ -189,7 +189,7 @@ public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCoun
 - **오늘 날짜:** `LocalDate.now()`를 직접 부르지 않고 주입받은 `Clock`(Asia/Seoul)을 쓴다. `global/config/ClockConfig`에 빈을 둔다 ([API_SPEC.md §0.1](API_SPEC.md#01-기본)).
 - **트랜잭션 경계:** application의 Service. 채점 저장과 복습 일정 갱신, 모임 완료와 공동 복습 반영, 모임 만들기와 `markInUse`, 모임 범위 변경·취소와 `unmarkInUse`는 각각 한 트랜잭션이다.
 - **동시성:** 동시 요청에도 지켜야 하는 규칙은 서비스의 확인이 아니라 DB 고유 제약과 낙관적 락으로 막는다 ([ERD.md §5](ERD.md#5-고유-제약)).
-  - 낙관적 락 충돌과, 규칙마다 `code`가 없는 동시 요청의 제약 위반은 **일반 코드 하나**(400)로 응답한다 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)). 이름은 아직 정하지 않았다 **[미결정]** (#30, A의 `global/error`와 함께 정한다. #29).
+  - 낙관적 락 충돌과 [ERD.md §5](ERD.md#5-고유-제약)에 **일반 코드**로 적은 제약(지금은 `uk_review_state_user_id_question_id` 하나)의 위반은 **일반 코드 하나**(400)로 응답한다. 그 밖의 DB 오류는 바꾸지 않고 500으로 둔다 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)). 이름은 아직 정하지 않았다 **[미결정]** (#30, A의 `global/error`와 함께 정한다. #29).
   - 낙관적 락 예외(`ObjectOptimisticLockingFailureException`)는 보통 커밋 시점에 나오므로, 서비스 안에서 다시 읽어 다른 `code`로 바꾸지 않는다. 클라이언트가 다시 시도하면 서비스의 상태 검사가 맞는 `code`(`MEETING_COMPLETED`, `ALREADY_GRADED` 등)를 낸다.
   - 낙관적 락을 쓰는 엔티티(`Meeting`, `ReviewState`)는 벌크 UPDATE로 바꾸지 않고 엔티티를 고친다 ([ERD.md §2](ERD.md#2-공통-필드)).
 - **인증 정보:** JWT 필터가 User id만 인증 정보로 넣고, 컨트롤러는 `@AuthenticationPrincipal`로 받는다. 스터디 역할은 토큰에 넣지 않고 요청마다 `StudyAccessReader`로 확인한다.
