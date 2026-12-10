@@ -149,7 +149,7 @@ Ruleset 변경은 팀 협의 대상([AGENTS.md §7](../AGENTS.md#7-중요-정책
 - 작업 종류와 우선순위는 라벨로 만들지 않습니다. 종류는 Issue Type으로, 우선순위는 Organization Issue field / Projects의 Priority로 관리합니다.
 - 담당 도메인 라벨은 기획 확정 후 정합니다.
 - 라벨 정의는 [`scripts/setup-labels.sh`](../scripts/setup-labels.sh)가 정본입니다. 다시 실행해도 안전합니다(있으면 색·설명만 갱신).
-- 영역 라벨 경로([`.github/labeler.yml`](../.github/labeler.yml))는 **예상 구조 기준**입니다. 패키지 구조가 확정되면 다시 검토합니다.
+- 영역 라벨 경로([`.github/labeler.yml`](../.github/labeler.yml))는 확정된 패키지 구조([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조))와 실제 파일 기준입니다.
 
 ## 6. GitHub Projects
 

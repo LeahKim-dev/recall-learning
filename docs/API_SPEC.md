@@ -58,7 +58,7 @@
 
 **원칙: 브라우저가 보기에 React와 API가 같은 주소에 있게 한다.** 그러면 CORS 설정이 필요 없고, Refresh Token 쿠키도 `SameSite=Lax` 그대로 붙는다.
 
-| 환경 | 브라우저가 여는 주소 | 묶는 방법 [제안] |
+| 환경 | 브라우저가 여는 주소 | 묶는 방법 |
 | --- | --- | --- |
 | 개발 | `http://localhost:5173` (Vite) | Vite 개발 서버의 proxy로 `/api`, `/oauth2`, `/login/oauth2`, `/dev`를 `http://localhost:8080`으로 넘긴다 |
 | 배포 | `https://(서비스 주소)` | Nginx가 `/`는 React 빌드 결과(정적 파일), `/api`·`/oauth2`·`/login/oauth2`는 Spring으로 넘긴다. Docker Compose에 nginx, app, mysql 세 컨테이너 |
@@ -450,7 +450,10 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - 스터디장만. 바꿀 항목만 보낸다.
-- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 날짜와 범위는 400 `LEARNING_STARTED`. 제목은 언제든 바꿀 수 있다.
+- 완료된 모임이면 400 `MEETING_COMPLETED`. 날짜와 제목도 바꿀 수 없다.
+- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 범위(`questionIds`)를 바꾸는 요청은 400 `LEARNING_STARTED`. 보낸 `questionIds`가 지금 범위와 **순서까지 같으면** 범위를 바꾸지 않은 것으로 보고 통과시킨다 (날짜만 바꾸는 화면이 기존 범위를 같이 보내는 경우). 순서만 달라도 범위 변경이다.
+- **날짜와 제목은 완료 전이면 언제든 바꿀 수 있다** (모임 연기). 날짜는 POST의 `meetingDate` 규칙을 따른다.
+- 날짜를 바꾸면 `daysLeft`가 바뀐다. 오늘의 학습의 `recommendedToday`는 요청마다 `daysLeft`로 계산하므로 같은 날 안에서도 바로 달라진다 ([§6](#get-apilearningtoday)).
 - `questionIds`를 보내면 범위 전체를 그 목록으로 바꾼다. 규칙은 POST와 같고, 지금 모임에 이미 든 문제는 다시 보내도 된다.
 - 범위를 바꾸면 새로 들어간 문제의 문제집은 `markInUse`, 빠진 문제의 문제집 중 **그 문제집의 문제가 어느 모임의 범위에도 남아 있지 않은 것**만 `ProblemSetWriter.unmarkInUse`를 같은 트랜잭션에서 부른다. 다른 모임 범위에 그 문제집의 문제가 남아 있으면 `in_use`는 그대로 true다. 아직 아무도 풀지 않았을 때만 범위를 바꿀 수 있으므로, 빠진 문제는 쓰인 적이 없는 것과 같다.
 
@@ -477,7 +480,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ### DELETE /api/meetings/{meetingId} (P1)
 
 - 잘못 만든 모임을 지운다. 스터디장만.
-- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 400 `LEARNING_STARTED`, 완료된 모임이면 400 `MEETING_COMPLETED`. 학습이 시작된 모임은 날짜만 바꾸거나 완료한다.
+- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 400 `LEARNING_STARTED`, 완료된 모임이면 400 `MEETING_COMPLETED`. 학습이 시작된 모임은 날짜·제목만 바꾸거나(PATCH) 완료한다.
 - 아직 아무도 풀지 않았으므로 기록은 남기지 않고 실제로 지운다. 같은 트랜잭션에서 모임, 그 범위(`meeting_question`), 안건을 지우고, 범위에서 빠진 문제의 문제집에 PATCH와 같은 규칙으로 `ProblemSetWriter.unmarkInUse`를 부른다. 그 문제들은 다른 모임의 범위로 다시 고를 수 있다.
 - 204, 본문 없음.
 
@@ -685,7 +688,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 - 한 트랜잭션에서: 모임 상태 완료 → 안건 문제마다, 그 문제를 푼 구성원의 다음 복습일을 **min(기존 예정일, 완료일 + 3일)** 로 바꾼다. 복습 단계는 유지한다.
 - 아직 한 번도 풀지 않은 구성원은 바꾸지 않는다.
 - **완료 시점에 스터디에 남아 있는 구성원(`StudyMember.status = ACTIVE`)만** 바꾼다. 탈퇴한 사람의 복습 일정은 그대로 둔다 (기획서 6.13 "모임 완료 시점에 해당 스터디에 소속된 구성원").
-- 동시에 두 번 요청이 와도 한 번만 반영되어야 한다. 모임 상태를 조건으로 갱신(`IN_PROGRESS`일 때만 `COMPLETED`)하거나 낙관적 락을 쓴다.
+- 동시에 두 번 요청이 와도 한 번만 반영되어야 한다. `Meeting.version` 낙관적 락으로 막는다 ([ERD.md §3.1](ERD.md#31-엔티티-목록)). 충돌했을 때 어떤 `code`로 응답할지는 아직 정하지 않았다 **[미결정]**.
 
 ## 8. 도메인 구조와 데이터 (다른 문서로 이동)
 
@@ -732,6 +735,10 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 다음 날 권장량 | 다음 날로 고정한 Clock → GET /api/learning/today | 새 startRemaining과 daysLeft로 다시 계산, doneToday 0 |
 | 모임 범위 지정 후 사용 표시 | POST /api/studies/{id}/meetings → GET /api/studies/{id}/problem-sets | 고른 문제의 문제집 inUse가 true |
 | 학습 시작 전 범위에서 뺀 문제 | PATCH /api/meetings/{id} (범위 변경) → GET 보관함 | 그 문제집의 문제가 어느 범위에도 없으면 inUse false·삭제 가능, 남아 있으면 true |
+| 학습 시작 후 범위 변경 | 풀이 제출 → PATCH /api/meetings/{id} (범위 변경) | 400 LEARNING_STARTED |
+| 학습 시작 후 날짜 변경 | 풀이 제출 → PATCH /api/meetings/{id} (날짜 변경) → GET /api/learning/today | 성공, 새 날짜의 daysLeft로 recommendedToday 계산 |
+| 학습 시작 후 같은 범위와 날짜 변경 | 풀이 제출 → PATCH /api/meetings/{id} (지금 범위를 같은 순서로 + 새 날짜) | 성공 |
+| 완료된 모임 수정 | 모임 완료 → PATCH /api/meetings/{id} (날짜 변경) | 400 MEETING_COMPLETED |
 | 범위에 쓰인 문제집 삭제 | DELETE /api/problem-sets/{id} | 400 PROBLEM_SET_IN_USE |
 | 모임 만들기 중 오류 | POST /api/studies/{id}/meetings | 모임과 inUse 표시 모두 롤백 |
 | 쓰였던 문제집의 남은 문제로 범위 | POST /api/studies/{id}/meetings | 성공, range-options의 남은 문제가 줄어듦 |

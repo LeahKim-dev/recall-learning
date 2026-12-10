@@ -5,7 +5,7 @@
 
 | 표기 | 뜻 |
 | --- | --- |
-| **[초기 설정안]** | 팀 회의에서 정하지 않았지만 프로젝트를 초기화하려면 필요한 값. 초기화 PR(Issue #10)에 적용했고, 그 PR 리뷰에서 팀이 확인한다 |
+| **[초기 설정안]** | 팀 회의에서 정하지 않았지만 프로젝트를 초기화하려면 필요한 값. 초기화 PR(Issue #10)에 적용했지만 팀 확인 전이다. 바꾸려면 팀 협의를 거친다 ([AGENTS.md §7](../AGENTS.md#7-중요-정책-변경은-팀-협의)) |
 
 처음이라면 [§8 온보딩](#8-온보딩)부터 읽으세요.
 
@@ -38,8 +38,8 @@
 | 항목 | 상태 |
 | --- | --- |
 | 기술 스택 (§1) | 팀 기술 스택 자료 |
-| Flyway로 스키마 관리, Hibernate `ddl-auto=validate` | **[확정]** API 명세 8.6. 적용함 |
-| 시간대 Asia/Seoul (서버 `Clock`, JDBC, 컨테이너) | **[확정]** API 명세 0.1, 8.5. 적용함 |
+| Flyway로 스키마 관리, Hibernate `ddl-auto=validate` | **[확정]** API 명세 8.6([ERD.md](ERD.md), [대응표](API_SPEC.md#8-도메인-구조와-데이터-다른-문서로-이동)). 적용함 |
+| 시간대 Asia/Seoul (서버 `Clock`, JDBC, 컨테이너) | **[확정]** API 명세 0.1, 8.5([ERD.md §2](ERD.md#2-공통-필드), [대응표](API_SPEC.md#8-도메인-구조와-데이터-다른-문서로-이동)). 적용함 |
 | `local` 프로필에서만 `/dev/login` | **[확정]** API 명세 2장. `local` 프로필은 만들었고, 기능은 회원 담당(A)이 구현 |
 | 버전, 빌드 도구, 그룹·아티팩트, 포트, 디렉터리 구조, 의존성, 환경 변수 이름 (§3~§5) | **[초기 설정안]** 적용함 |
 | base package `com.recall` | 정함 ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)). 적용함 |
@@ -52,7 +52,7 @@
 | 항목 | 값 | 상태와 메모 |
 | --- | --- | --- |
 | Java | 21 | 기술 스택. Gradle toolchain으로 지정 |
-| Spring Boot | 4.1.2 | **[초기 설정안]** 최신 패치는 4.1.3이다(Spring Initializr의 4.1 계열 선택지도 4.1.3). 4.1.3으로 올릴지는 초기화 PR 리뷰에서 정한다 |
+| Spring Boot | 4.1.2 | **[초기 설정안]** 최신 패치는 4.1.3이다(Spring Initializr의 4.1 계열 선택지도 4.1.3). 4.1.3으로 올릴지는 정하지 않았다 |
 | 빌드 도구 | Gradle 9.9.3, Kotlin DSL (`build.gradle.kts`) | **[초기 설정안]** Wrapper 배포본 체크섬(`distributionSha256Sum`)을 고정했다 |
 | MySQL | 8.4 | **[초기 설정안]** 로컬(Docker Compose), Testcontainers 모두 `mysql:8.4` |
 | Group | `com.recall` | **[초기 설정안]** |
@@ -76,7 +76,7 @@
 | `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-client` | 소셜 로그인, JWT 필터 기반 |
 | `spring-boot-starter-data-jpa`, `mysql-connector-j` | ORM, DB |
 | `spring-boot-starter-flyway`, `flyway-mysql` | 마이그레이션 (MySQL용 Flyway 모듈 포함) |
-| Lombok | 명세 예시 코드(`BaseEntity`의 `@Getter`)가 사용. **채택 여부는 리뷰에서 확인** |
+| Lombok | 의존성은 들어 있지만 지금 코드에서 쓰는 곳은 없다(`BaseEntity`는 getter를 직접 쓴다). **쓸지는 정하지 않았다** |
 | 테스트: 위 starter별 `-test` starter, `spring-boot-testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-mysql` | 계층별 테스트, MySQL 통합 테스트 |
 
 정하지 않은 것: JWT 라이브러리(예: JJWT, Spring Security의 Nimbus JOSE), API 문서화 도구, Actuator 사용 여부.
@@ -94,6 +94,8 @@ recall-learning/
 ├─ src/main/java/com/recall/
 │   ├─ RecallLearningApplication.java
 │   ├─ global/config/ClockConfig.java       Asia/Seoul Clock 빈
+│   ├─ global/config/JpaAuditingConfig.java JPA Auditing (Clock으로 시각 생성)
+│   ├─ global/entity/BaseEntity.java        공통 필드 id, createdAt, updatedAt (ERD.md §2)
 │   └─ user, problemset, study, learning, meeting/
 │       └─ presentation, application, domain, infrastructure/   (ARCHITECTURE.md §2)
 ├─ src/main/resources/
@@ -103,8 +105,12 @@ recall-learning/
 ├─ src/test/java/com/recall/
 │   ├─ TestcontainersConfiguration.java     테스트용 MySQL 8.4 컨테이너
 │   ├─ RecallLearningApplicationTests.java  환경 확인 테스트
-│   └─ TestRecallLearningApplication.java   Testcontainers MySQL로 앱 실행 (bootTestRun)
+│   ├─ TestRecallLearningApplication.java   Testcontainers MySQL로 앱 실행 (bootTestRun)
+│   ├─ V1InitMigrationTest.java             V1 마이그레이션 검증
+│   └─ global/config/JpaAuditingConfigTest.java
 ├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
+├─ .github/workflows/pr-automation.yml      PR 영역 라벨·담당자 자동 지정
+├─ scripts/setup-labels.sh                  라벨 정의 (CONVENTIONS.md §5)
 ├─ frontend/                                React + TypeScript (Vite), 아직 없음
 └─ docs/
 ```
@@ -227,16 +233,16 @@ Gradle은 따로 설치하지 않습니다. `./gradlew`가 맞는 버전을 받�
 4. 작업은 Issue를 만들고 `<type>/<이슈번호>-<설명>` 브랜치에서 시작한다.
 5. AI로 Issue를 만들면 AI가 우선순위(P0/P1/P2)를 판단해 지정하고 근거를 보고한다. 직접 정하고 싶으면 요청에 적는다. 기준은 [CONVENTIONS.md §6](CONVENTIONS.md#6-github-projects).
 
-### 8.3 코드 작성 전에 팀이 정할 것
+### 8.3 코드 작성 전에 정한 것
 
-첫 Entity·API 코드를 쓰기 전에 아래가 정해져야 합니다 ([API_SPEC.md §10](API_SPEC.md#10-정할-것)).
+첫 Entity·API 코드를 쓰기 전에 정한 내용입니다. 아직 정하지 않은 것은 [API_SPEC.md §10](API_SPEC.md#10-정할-것)에 있습니다.
 
 - Entity 방식은 합쳐 쓰기로 정했다. Entity 규칙 4개를 지킨다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)).
 - 공통 오류 응답과 `BaseEntity`, 보안 설정의 담당: 공통 오류 응답·보안 설정은 A, `BaseEntity`·`JpaAuditingConfig`는 C ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)).
 
 ### 8.4 역할별 시작점
 
-역할과 소유 데이터는 [ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)을 따릅니다. 다른 도메인의 패키지는 고치지 않고, 필요한 기능은 상대 도메인의 계약(application 계층)으로 요청합니다. 계약 목록과 이름(**[제안]**)은 [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)에 있습니다.
+역할과 소유 데이터는 [ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)을 따릅니다. 다른 도메인의 패키지는 고치지 않고, 필요한 기능은 상대 도메인의 계약(application 계층)으로 요청합니다. 계약 목록과 이름은 [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)에 있습니다. A(problemset) 계약은 아직 A 확인 대기입니다(#29).
 
 | 역할 | 패키지 | 먼저 할 일 | 다른 역할이 기다리는 것 |
 | --- | --- | --- | --- |

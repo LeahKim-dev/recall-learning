@@ -28,7 +28,7 @@
 | 확정 | 미확정 (임의로 결정하지 않음) |
 | --- | --- |
 | Issue → 브랜치 → PR → 리뷰 → Squash merge 흐름 | 서비스 세부 기획과 도메인 정책 |
-| 브랜치·커밋·PR 형식 (CONVENTIONS.md) | Entity 방식 등 API 명세 §10에 남은 항목 |
+| 브랜치·커밋·PR 형식 (CONVENTIONS.md) | API 명세 §10에 남은 항목 |
 | 라벨 체계 | API·ERD 문서에서 [제안]·[미결정]으로 표시한 항목 |
 | 저장소 공개(Public) | 기술 스택 세부 버전과 라이브러리 선택 ([초기 설정안]) |
 | 패키지 구조(base package `com.recall`, 도메인별 4계층)와 파일명 규칙 (ARCHITECTURE.md, CODE_CONVENTIONS.md) | |
