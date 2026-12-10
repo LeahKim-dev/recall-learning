@@ -362,7 +362,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - `inUse`: 이 문제집의 문제가 하나라도 모임의 학습 범위에 들어갔는지 (`problem_set.in_use`). true면 삭제할 수 없다.
-- `in_use`는 A(problemset)가 스스로 계산하지 않는다. 모임 범위 정보는 C(meeting)에 있고 problemset은 meeting을 부를 수 없으므로([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)), **meeting이 모임 범위를 정할 때 problemset의 계약 `ProblemSetWriter.markInUse`를 불러 켜 둔다.** problemset은 자기 열만 본다. **[확정]** 정본(명세 최신본)의 설계
+- `in_use`는 A(problemset)가 스스로 계산하지 않는다. 어느 문제가 어느 범위에 들었는지는 C(meeting)의 `meeting_question`에만 있으므로, problemset이 목록을 보여 줄 때마다 meeting을 부르지 않도록 **meeting이 모임 범위를 정할 때 problemset의 계약 `ProblemSetWriter.markInUse`를 불러 켜 둔다.** problemset은 자기 열만 본다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). **[확정]** 정본(명세 최신본)의 설계
 
 ### GET /api/problem-sets/{setId}
 

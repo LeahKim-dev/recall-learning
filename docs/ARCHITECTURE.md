@@ -135,7 +135,7 @@ public record PreviousRangeQuestionInfo(Long questionId, Long meetingId, String 
 
 모든 계약의 공통 규칙:
 
-- 계약 인터페이스는 **제공하는 쪽**의 application에, 넘기는 값(`~Info`)은 그 application/dto에 `record`로 둔다.
+- 계약 클래스는 **제공하는 쪽**의 application에, 넘기는 값(`~Info`)은 그 application/dto에 `record`로 둔다.
 - 권한 확인은 **부르는 쪽** Service가 먼저 한다. 계약은 권한을 다시 확인하지 않는다.
 - 결과가 없으면 예외 대신 `Optional.empty()` 또는 빈 목록을 돌려준다. 예외를 던지는 것은 `StudyAccessReader`의 `require~` 메서드뿐이다.
 - 계약은 새 트랜잭션을 열지 않는다 (기본 전파 `REQUIRED`). 부르는 쪽의 트랜잭션에 참여한다.
