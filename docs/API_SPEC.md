@@ -151,6 +151,7 @@ server: {
 | 모임 | GET | /api/meetings/{meetingId}/progress | 학습 현황 | 구성원 | P0 |
 | 모임 | GET | /api/studies/{studyId}/meetings | 지난 모임 목록 | 구성원 | P1 |
 | 모임 | GET | /api/meetings/{meetingId} | 모임 상세 (안건, 결과) | 구성원 | P1 |
+| 모임 | DELETE | /api/meetings/{meetingId} | 모임 취소 (학습 시작 전만) | 스터디장 | P1 |
 | 학습 | GET | /api/learning/today | 오늘의 학습 | 구성원 | P0 |
 | 학습 | GET | /api/learning/questions/{questionId} | 풀 문제 보기 (정답 없음) | 구성원, 열린 문제 | P0 |
 | 학습 | POST | /api/learning/questions/{questionId}/attempts | 답안과 확신도 제출 | 구성원, 열린 문제 | P0 |
@@ -164,7 +165,7 @@ server: {
 | 모임 | PUT | /api/meetings/{meetingId}/agenda/{questionId}/result | 토론 결과와 O 기준 개선 | 스터디장 | P0 |
 | 모임 | POST | /api/meetings/{meetingId}/complete | 모임 완료와 공동 복습 반영 | 스터디장 | P0 |
 
-원본 표기: "P0 29개 (Spring Security 기본 제공 2개 포함), P1 5개". **[확인 필요 11-1]** 위 표를 세면 P0 31개, P1 5개(전체 36개)입니다. 31개에는 범위를 문제 단위로 바꾸며 추가한 `range-options`가 들어 있습니다.
+원본 표기: "P0 29개 (Spring Security 기본 제공 2개 포함), P1 5개". **[확인 필요 11-1]** 위 표를 세면 P0 31개, P1 6개(전체 37개)입니다. 범위를 문제 단위로 바꾸며 추가한 `range-options`(P0)와 모임 취소(P1)가 들어 있습니다.
 
 ## 2. 회원 (OAuth 로그인)
 
@@ -410,7 +411,7 @@ server: {
 - 화면은 문제집과 개수를 고르게 하고, `range-options`의 `remainingQuestionIds` 앞에서부터 그 개수만큼 담아 보낸다. 개수를 비우면 남은 문제 전체다. 문제를 빼거나 더하는 수동 선택은 나중에 화면에만 붙이면 되고, 이 API는 바뀌지 않는다.
 - 응답의 `problemSets`는 범위에 든 문제의 문제집별 요약이고, `questionCount`는 그 문제집에서 범위에 든 문제 수다.
 - `meetingDate`는 오늘 이후여야 한다. **[확인 필요 11-5]** 오늘 포함 여부와 위반 시 오류 코드
-- `questionIds`는 비어 있으면 안 되고, 같은 id가 두 번 있으면 400 `VALIDATION_ERROR`.
+- `questionIds`는 1~200개이고 같은 id가 두 번 있으면 안 된다 (아니면 400 `VALIDATION_ERROR`). 200은 문제집 하나의 업로드 상한(10-3)과 같다.
 - 이 스터디 문제집의 문제가 아닌 id(없는 문제, 다른 스터디의 문제)가 있으면 404 `NOT_FOUND`. 다른 스터디 자료가 있는지 드러내지 않으려고 "없는 대상"과 같게 다룬다. 문제의 스터디는 `QuestionInfo.studyId`로 확인한다.
 - 같은 트랜잭션에서 고른 문제가 속한 문제집에 `ProblemSetWriter.markInUse(problemSetIds)`를 부른다 (4장 `inUse`).
 - **문제집은 다시 고를 수 있다.** 이전 모임에서 그 문제집의 일부만 썼다면, 다음 모임에서 남은 문제를 이어서 고른다.
@@ -466,6 +467,13 @@ server: {
 - `daysLeft`: 0.1의 정의를 따른다 (오늘 포함, 모임 당일 제외). `GET /api/learning/today`와 같은 값이어야 한다.
 - `completed`: 범위 문제 중 첫 풀이 채점을 끝낸 수.
 - 구성원별로는 **진행률만** 보여 준다. 누가 무엇을 틀렸는지는 없다.
+
+### DELETE /api/meetings/{meetingId} (P1)
+
+- 잘못 만든 모임을 지운다. 스터디장만.
+- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 409 `LEARNING_STARTED`, 완료된 모임이면 409 `MEETING_COMPLETED`. 학습이 시작된 모임은 날짜만 바꾸거나 완료한다.
+- 아직 아무도 풀지 않았으므로 기록은 남기지 않고 실제로 지운다. 같은 트랜잭션에서 모임, 그 범위(`meeting_question`), 안건을 지우고, 범위에서 빠진 문제의 문제집에 PATCH와 같은 규칙으로 `ProblemSetWriter.unmarkInUse`를 부른다. 그 문제들은 다른 모임의 범위로 다시 고를 수 있다.
+- 204, 본문 없음.
 
 ### GET /api/studies/{studyId}/meetings (P1), GET /api/meetings/{meetingId} (P1)
 
@@ -727,6 +735,8 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | O 기준 변경 후 기존 기록 | PUT .../result → GET /api/attempts/{id} | 당시 기준 그대로 |
 | 풀이 중 O 기준 변경 | 제출 → 기준 변경 → 채점 | 제출 당시 기준 유지 |
 | 중복 모임 완료 | POST /api/meetings/{id}/complete 동시 두 번 | 한 번만 반영 |
+| 학습 시작 전 모임 취소 | DELETE /api/meetings/{id} → GET /api/studies/{id}/meetings/range-options | 그 모임의 문제가 다시 남은 문제로 나옴, 다른 범위에 없는 문제집은 inUse false |
+| 학습 시작 후 모임 취소 | DELETE /api/meetings/{id} | 409 LEARNING_STARTED |
 | 기존 복습일이 더 빠름 | POST /api/meetings/{id}/complete | 기존 날짜 유지 |
 
 ## 10. 정할 것
