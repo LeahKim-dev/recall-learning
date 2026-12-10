@@ -48,7 +48,7 @@ public abstract class BaseEntity {
 - 모든 Entity가 `BaseEntity`를 상속한다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)). 아래 표의 "주요 필드"에는 공통 필드를 적지 않는다.
 - 연결 엔티티(StudyMember, MeetingQuestion)도 복합 키 대신 `id`를 쓴다. JPA에서 복합 키는 코드가 길어지고, 고유성은 고유 제약으로 따로 지키면 된다.
 - 시각은 한국 시간 `LocalDateTime`으로 저장한다. 서버와 DB 연결의 시간대를 맞춘다 (`spring.jpa.properties.hibernate.jdbc.time_zone=Asia/Seoul`, 컨테이너 `TZ=Asia/Seoul`).
-- **주의: 벌크 UPDATE는 `updatedAt`을 바꾸지 않는다.** `@LastModifiedDate`는 엔티티를 고쳐 저장할 때만 동작한다. 모임 완료의 공동 복습 반영처럼 JPQL `update` 한 번으로 여러 행을 바꾸는 쿼리에는 `updatedAt = :now`를 직접 넣는다.
+- **주의: 벌크 UPDATE(JPQL `update`)는 `updatedAt`과 `version`을 바꾸지 않는다.** `@LastModifiedDate`는 엔티티를 고쳐 저장할 때만 동작하고, 벌크 쿼리는 낙관적 락의 `version`도 올리지 않는다. 그러면 같은 시점의 다른 수정과 부딪혀도 충돌이 잡히지 않고 나중에 쓰는 쪽이 덮어쓴다. 그래서 낙관적 락을 쓰는 엔티티(`Meeting`, `ReviewState`)는 벌크로 바꾸지 않고 엔티티를 고친다. 모임 완료의 공동 복습 반영도 구성원별 `ReviewState`를 고친다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). 부득이하게 벌크를 쓰면 `updatedAt = :now`와 `version = version + 1`을 직접 넣는다.
 - `createdAt`, `updatedAt`은 **기록용 시각**이다. 서비스 규칙에 쓰는 시각(`completedAt`, `gradedAt`, `lastLoginAt`, `nextReviewDate`)은 따로 둔다. `updatedAt`은 아무 필드나 바뀌어도 갱신되므로 "언제 채점했나" 같은 질문에 답할 수 없기 때문이다.
 
 ## 3. 엔티티
@@ -67,7 +67,7 @@ public abstract class BaseEntity {
 | meeting | MeetingQuestion | meeting, questionId, orderNo | 이것이 "학습 범위". 문제 단위이며, orderNo는 범위 안 순서 |
 | meeting | AgendaItem | meeting, questionId, 확정 당시 통계, conclusion, criterionBefore, criterionAfter | 결론과 기준 변경 기록 |
 | learning | Attempt | userId, questionId, answer, confidence, criterionSnapshot, status(SUBMITTED/GRADED), result, gradedAt, firstFlag, openFlag | **기록**. 쌓기만 한다. 제출 시각 = createdAt |
-| learning | ReviewState | userId, questionId, step, nextReviewDate, lastConfidentWrong, version | **현재 상태**. (userId, questionId) 고유 |
+| learning | ReviewState | userId, questionId, step, nextReviewDate, lastConfidentWrong, version | **현재 상태**. (userId, questionId) 고유. **첫 채점 때 만든다** (제출 때는 다음 복습일이 정해지지 않았다) |
 
 - 같은 패키지 안의 연관(`StudyMember.study`, `Question.problemSet`, `MeetingQuestion.meeting`, `AgendaItem.meeting`, `RefreshToken.user`)만 `@ManyToOne`이고, 나머지 `~Id` 필드는 Long이다.
 
@@ -263,7 +263,7 @@ erDiagram
 | agenda_item | (meeting_id, question_id) | 같은 안건 두 번 |
 | attempt | (user_id, question_id, first_flag) | 사람당 첫 풀이 하나 |
 | attempt | (user_id, question_id, open_flag) | 채점 안 한 풀이 하나 |
-| review_state | (user_id, question_id) | |
+| review_state | (user_id, question_id) | 같은 풀이를 동시에 처음 채점해도 한 행만. 둘째는 일반 코드로 응답 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)) |
 
 - `~_flag` 열은 모두 같은 방법이다: 조건에 맞는 행만 1, 나머지는 NULL. MySQL의 고유 제약은 NULL끼리 겹치는 것을 허용하므로 1인 행만 하나로 제한된다. 상태가 바뀔 때(탈퇴, 모임 완료, 채점) NULL로 바꾼다.
 

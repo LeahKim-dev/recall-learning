@@ -166,11 +166,14 @@ public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCoun
 | 학습 범위 제공 | learning → meeting (C) | `OpenRangeReader`(위 코드) |
 | 첫 풀이 통계 | meeting → learning (B) | `LearningStatReader.firstAttemptStats(studyId, questionIds)` → `List<FirstAttemptStatInfo>`(`questionIds` 순서, 푼 사람이 없어도 0으로 포함). 문제별 집계만 주고, 정답률과 후보 사유는 meeting이 계산한다 |
 | 범위 진행 현황 | meeting → learning (B) | `LearningStatReader.completedCountByMember(studyId, questionIds)` → `Map<Long, Integer>`(userId → 첫 풀이 채점 완료 수). ACTIVE 구성원은 0이어도 모두 포함 |
+| 학습 시작 여부 | meeting → learning (B) | `LearningStatReader.hasAnyAttempt(questionIds)` → `boolean`(제출 기록이 하나라도 있으면 true). 모임 범위 변경·취소의 `LEARNING_STARTED` 판단에 쓴다. 문제는 한 모임의 범위에만 들어가고 범위에 든 뒤에야 풀 수 있어서 `studyId` 없이 `questionIds`만 받는다 |
 | 공동 복습 반영 | meeting → learning (B) | `ReviewScheduleWriter.pullForwardReview(studyId, questionId, LocalDate latest)` → 바꾼 인원 수. 그 문제의 복습 상태가 있는 ACTIVE 구성원만 다음 복습일을 `min(기존, latest)`로 바꾸고 단계는 유지한다 |
 
-- `LearningStatReader`의 통계는 **ACTIVE 구성원의 기록만** 센다. 탈퇴한 사람의 기록이 토론 후보 계산에 남지 않게 하기 위해서다.
+- `LearningStatReader`의 통계는 **ACTIVE 구성원의 기록만** 센다. 탈퇴한 사람의 기록이 토론 후보 계산에 남지 않게 하기 위해서다. 단 `hasAnyAttempt`는 예외로, 채점 여부와 구성원 상태에 상관없이 **모든 제출 기록**을 센다. "기록이 생겼으니 범위를 바꾸지 않는다"가 목적이라 채점 전 풀이와 탈퇴한 사람의 풀이도 포함한다.
+- `hasAnyAttempt`를 확인한 직후 누군가 제출하는 경우는 MVP에서 받아들인다 (그 사이는 짧다).
 - 첫 풀이 기록은 **집계 결과로만** 다른 도메인에 넘긴다. 첫 답변 비교 API도 learning이 직접 제공한다. 사용자와 답을 잇는 데이터가 learning 밖으로 나가지 않으므로, 익명 규칙을 지키고 테스트할 곳이 learning 한 곳이다.
 - 공동 복습 반영은 meeting의 모임 완료 트랜잭션 안에서 부른다. `ReviewScheduleWriter`는 자기 트랜잭션을 새로 열지 않는다 (기본 전파 `REQUIRED`). 그래야 일부 구성원에게만 반영되는 일이 없다 (기획서 8.3).
+- `pullForwardReview`의 구현은 벌크 UPDATE를 쓰지 않고 구성원별로 `ReviewState` 엔티티를 불러 `pullForward(latest)`로 고친다. 엔티티를 고치면 `version`과 `updatedAt`이 함께 갱신되어, 같은 시점의 채점과 부딪히면 낙관적 락이 잡는다. 바뀐 인원 수는 `pullForward`가 값을 바꿨는지로 센다 ([ERD.md §2](ERD.md#2-공통-필드)).
 - **문제집 보관 관계** (A 관리): MVP에서 문제집은 올린 스터디 하나에만 속하므로, 별도 테이블 없이 `problem_set.study_id`로 둔다. A는 스터디 id를 숫자로만 저장하고, 구성원 확인만 `StudyAccessReader`(C)로 한다.
   - 별도 테이블(`study_problem_set`, C 관리)로 두면 A↔C 호출이 업로드·보관함 목록·접근 확인 세 곳에서 늘어난다. 한 문제집을 여러 스터디가 쓰게 될 때(기획서 16장 3단계) 그 구조로 옮긴다.
 - 문제집의 문제가 모임 범위에 들어갔는지는 C가 `ProblemSetWriter`로 `problem_set.in_use`에 표시해 두고, A는 그 열만 본다. 어느 문제가 어느 범위에 들었는지는 C의 `meeting_question`에만 있다.
@@ -186,4 +189,7 @@ public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCoun
 - **오늘 날짜:** `LocalDate.now()`를 직접 부르지 않고 주입받은 `Clock`(Asia/Seoul)을 쓴다. `global/config/ClockConfig`에 빈을 둔다 ([API_SPEC.md §0.1](API_SPEC.md#01-기본)).
 - **트랜잭션 경계:** application의 Service. 채점 저장과 복습 일정 갱신, 모임 완료와 공동 복습 반영, 모임 만들기와 `markInUse`, 모임 범위 변경·취소와 `unmarkInUse`는 각각 한 트랜잭션이다.
 - **동시성:** 동시 요청에도 지켜야 하는 규칙은 서비스의 확인이 아니라 DB 고유 제약과 낙관적 락으로 막는다 ([ERD.md §5](ERD.md#5-고유-제약)).
+  - 낙관적 락 충돌과, 규칙마다 `code`가 없는 동시 요청의 제약 위반은 **일반 코드 하나**(400)로 응답한다 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)). 이름은 아직 정하지 않았다 **[미결정]** (#30, A의 `global/error`와 함께 정한다. #29).
+  - 낙관적 락 예외(`ObjectOptimisticLockingFailureException`)는 보통 커밋 시점에 나오므로, 서비스 안에서 다시 읽어 다른 `code`로 바꾸지 않는다. 클라이언트가 다시 시도하면 서비스의 상태 검사가 맞는 `code`(`MEETING_COMPLETED`, `ALREADY_GRADED` 등)를 낸다.
+  - 낙관적 락을 쓰는 엔티티(`Meeting`, `ReviewState`)는 벌크 UPDATE로 바꾸지 않고 엔티티를 고친다 ([ERD.md §2](ERD.md#2-공통-필드)).
 - **인증 정보:** JWT 필터가 User id만 인증 정보로 넣고, 컨트롤러는 `@AuthenticationPrincipal`로 받는다. 스터디 역할은 토큰에 넣지 않고 요청마다 `StudyAccessReader`로 확인한다.
