@@ -25,7 +25,6 @@
 // global/entity/BaseEntity.java
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener.class)
-@Getter
 public abstract class BaseEntity {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -37,8 +36,13 @@ public abstract class BaseEntity {
     @LastModifiedDate
     @Column(nullable = false)
     private LocalDateTime updatedAt;
+
+    protected BaseEntity() {
+    }
+
+    // getId(), getCreatedAt(), getUpdatedAt()만 둔다 (setter 없음)
 }
-// global/config/JpaAuditingConfig에 @EnableJpaAuditing 한 번
+// global/config/JpaAuditingConfig: @EnableJpaAuditing 한 번, 시각은 주입한 Clock(Asia/Seoul)으로 만든다
 ```
 
 - 모든 Entity가 `BaseEntity`를 상속한다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)). 아래 표의 "주요 필드"에는 공통 필드를 적지 않는다.
@@ -57,7 +61,7 @@ public abstract class BaseEntity {
 | user | RefreshToken | user, tokenHash(고유), expiresAt | 토큰 원문이 아니라 SHA-256 해시만 저장. 로그아웃하면 삭제. 만료된 행은 로그인할 때 그 사용자 것을 함께 지운다 |
 | study | Study | name, inviteCode(고유) | 스터디장은 `StudyMember.role`로만 둔다 (같은 정보를 두 곳에 두지 않음) |
 | study | StudyMember | study, userId, role(LEADER/MEMBER), status(ACTIVE/LEFT), activeFlag | 1인 1스터디는 activeFlag 고유 제약으로 막는다 (§5) |
-| problemset | ProblemSet | studyId, uploaderId, title, inUse | inUse는 이 문제집의 문제가 하나라도 모임 범위에 들어갔는지. C가 계약으로 켠다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). **[확정]** |
+| problemset | ProblemSet | studyId, uploaderId, title, inUse | inUse는 이 문제집의 문제가 하나라도 모임 범위에 들어 있는지. C가 계약으로 켜고 끈다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). V1의 열 주석("모임 범위에 쓰인 적 있음")이 아니라 이 설명이 기준이다(병합된 마이그레이션은 고치지 않음). **[확정]** |
 | problemset | Question | problemSet, orderNo, content, modelAnswer, criterion | criterion은 **현재** 기준 |
 | meeting | Meeting | studyId, title, meetingDate, status(IN_PROGRESS/COMPLETED), inProgressFlag, completedAt, version | 스터디당 진행 중 모임 하나는 inProgressFlag 고유 제약, 중복 완료는 version으로 막는다 |
 | meeting | MeetingQuestion | meeting, questionId, orderNo | 이것이 "학습 범위". 문제 단위이며, orderNo는 범위 안 순서 |
@@ -277,7 +281,7 @@ erDiagram
 
 - 기획서 13번의 "인덱스 적용 전후 성능 비교"는 위 인덱스를 대상으로 한다.
 
-## 7. 마이그레이션 전에 정할 것
+## 7. 마이그레이션에서 정한 것
 
 | 항목 | 내용 |
 | --- | --- |

@@ -1,6 +1,5 @@
 # 바뀐 파일 경로를 보고 PR에 영역 라벨을 자동으로 붙입니다. (actions/labeler)
-# TODO(검토 필요): 패키지·모듈 구조가 확정되지 않아 경로는 Spring Boot 단일 모듈 기준의 "예상 구조"입니다.
-#                  구조가 정해지면 실제 경로에 맞게 고쳐 주세요.
+# 경로는 Spring Boot 단일 모듈과 확정된 패키지 구조(docs/ARCHITECTURE.md §2) 기준입니다.
 
 backend:
   - changed-files:
@@ -38,4 +37,6 @@ infra:
           - "scripts/**"
           - "**/Dockerfile"
           - "docker-compose*.yml"
+          - "docker-compose*.yaml"
           - "compose*.yml"
+          - "compose*.yaml"

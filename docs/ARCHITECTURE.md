@@ -52,7 +52,7 @@ com.recall
 | C. 스터디 그룹 및 모임 관리 | `study`, `meeting` | 스터디·참여 관계, 모임 일정과 학습 범위, 학습 현황 집계, 안건과 토론 결과 |
 
 - `global`: 공통 예외(`global/error`)와 `SecurityConfig`·JWT 필터는 A, `BaseEntity`·`JpaAuditingConfig`는 C 담당. `ClockConfig`는 초기화 때 만들었다.
-- DB 마이그레이션(Flyway) 담당: C (API 명세 8.6).
+- DB 마이그레이션(Flyway) 담당: C (API 명세 8.6, [대응표](API_SPEC.md#8-도메인-구조와-데이터-다른-문서로-이동)).
 - 문제집 보관 관계(`problem_set.study_id`)는 A가 관리한다.
 
 ## 4. 계층 규칙
