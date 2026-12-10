@@ -179,10 +179,11 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 - 권한 확인은 **부르는 쪽** Service가 먼저 한다. 계약은 권한을 다시 확인하지 않는다.
 - 결과가 없으면 예외 대신 `Optional.empty()` 또는 빈 목록을 돌려준다. 예외를 던지는 것은 `StudyAccessReader`의 `require~` 메서드뿐이다.
 - 계약은 새 트랜잭션을 열지 않는다 (기본 전파 `REQUIRED`). 부르는 쪽의 트랜잭션에 참여한다.
+- `QuestionInfo.studyId`는 그 문제가 속한 문제집의 스터디다(`problem_set.study_id`). 부르는 쪽은 이 값으로 다른 스터디의 문제가 섞이지 않았는지 확인한다 (예: 모임 범위 지정, [API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)).
 
 ```java
 // problemset/application/dto (A)
-public record QuestionInfo(Long questionId, Long problemSetId, String problemSetTitle,
+public record QuestionInfo(Long questionId, Long studyId, Long problemSetId, String problemSetTitle,
                            int orderNo, String content, String modelAnswer, String criterion) {}
 
 // learning/application/dto (B)
