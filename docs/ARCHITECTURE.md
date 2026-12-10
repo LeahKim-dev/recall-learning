@@ -53,7 +53,7 @@ com.recall
 | B. 개인 학습 및 복습 엔진 | `learning` | 개인 답변·채점 결과, 풀이 이력, 복습 상태, 토론 결과에 따른 복습 갱신 |
 | C. 스터디 그룹 및 모임 관리 | `study`, `meeting` | 스터디·참여 관계, 모임 일정과 학습 범위, 학습 현황 집계, 안건과 토론 결과 |
 
-- `global`: 공통 예외는 A 담당, 나머지는 담당 합의 (API 명세 8.3).
+- `global`: 공통 예외(`global/error`)와 `SecurityConfig`·JWT 필터는 A, `BaseEntity`·`JpaAuditingConfig`는 C 담당. `ClockConfig`는 초기화 때 만들었다.
 - DB 마이그레이션(Flyway) 담당: C (API 명세 8.6).
 - 문제집 보관 관계(`problem_set.study_id`)는 A가 관리한다.
 
@@ -153,10 +153,14 @@ user ◀── study ◀── problemset ◀── learning ◀── meeting
 ```java
 // learning/application/OpenRangeReader.java (B가 정의)
 public interface OpenRangeReader {
-    Optional<CurrentRangeInfo> currentRange(Long studyId);    // 모임 id, 모임일, 현재 범위 문제를 순서대로
-    List<Long> previousRangeQuestionIds(Long studyId);        // 이전 범위 문제를 순서대로
-    boolean isOpen(Long studyId, Long questionId);            // 현재·이전 범위에 들어간 문제인가
+    Optional<CurrentRangeInfo> currentRange(Long studyId);                     // 진행 중인 모임과 범위 문제(범위 순서)
+    List<PreviousRangeQuestionInfo> previousRangeQuestions(Long studyId);      // 이전 범위 문제(범위 순서)와 그 모임
+    boolean isOpen(Long studyId, Long questionId);                             // 현재·이전 범위에 들어간 문제인가
 }
+
+// learning/application/dto
+public record CurrentRangeInfo(Long meetingId, String meetingTitle, LocalDate meetingDate, List<Long> questionIds) {}
+public record PreviousRangeQuestionInfo(Long questionId, Long meetingId, String meetingTitle) {}
 
 // meeting/application/MeetingOpenRangeReader.java (C가 구현)
 @Component
@@ -165,20 +169,39 @@ class MeetingOpenRangeReader implements OpenRangeReader { ... }
 
 - 개발 초반에는 B가 고정된 문제 목록을 돌려주는 **가짜 구현**(테스트용)을 넣고 먼저 개발한다. C의 구현이 완성되면 바뀐다.
 
-기획서 10번이 "개발 초기에 협의"하자고 한 네 가지(학습 범위 제공, 첫 풀이 기록 조회, O 기준 변경, 공동 복습 반영)와 권한 확인을 메서드로 적었다. **클래스와 메서드 이름은 [제안]이며 담당자끼리 확정한다.**
+- `meetingTitle`은 오늘의 학습 응답의 `meeting.title`과 `carryOver.items[].meetingTitle`에 쓴다 ([API_SPEC.md §6](API_SPEC.md#6-개인-학습-기획서-65-66-67)).
 
-| 계약 | 부르는 쪽 → 제공하는 쪽 | 클래스와 메서드 [제안] |
+기획서 10번이 "개발 초기에 협의"하자고 한 네 가지(학습 범위 제공, 첫 풀이 기록 조회, O 기준 변경, 공동 복습 반영)와 권한 확인을 메서드로 적었다. 아래 계약의 메서드·반환 필드·동작 규칙은 팀에서 정했다. A(problemset) 계약은 A가 이 내용을 반영한 PR 리뷰에서 확인한다.
+
+모든 계약의 공통 규칙:
+
+- 계약 인터페이스는 **제공하는 쪽**의 application에, 넘기는 값(`~Info`)은 그 application/dto에 `record`로 둔다. `OpenRangeReader`만 예외로 learning에 두고 meeting이 구현한다.
+- 권한 확인은 **부르는 쪽** Service가 먼저 한다. 계약은 권한을 다시 확인하지 않는다.
+- 결과가 없으면 예외 대신 `Optional.empty()` 또는 빈 목록을 돌려준다. 예외를 던지는 것은 `StudyAccessReader`의 `require~` 메서드뿐이다.
+- 계약은 새 트랜잭션을 열지 않는다 (기본 전파 `REQUIRED`). 부르는 쪽의 트랜잭션에 참여한다.
+
+```java
+// problemset/application/dto (A)
+public record QuestionInfo(Long questionId, Long problemSetId, String problemSetTitle,
+                           int orderNo, String content, String modelAnswer, String criterion) {}
+
+// learning/application/dto (B)
+public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCount, int xCount, int confidentWrong) {}
+```
+
+| 계약 | 부르는 쪽 → 제공하는 쪽 | 클래스와 메서드 |
 | --- | --- | --- |
-| 권한 확인 | 모두 → study (C) | `StudyAccessReader.requireMember(userId, studyId)`, `requireLeader(userId, studyId)`, `currentStudyId(userId)` |
-| 활동 중인 구성원 | learning, meeting → study (C) | `StudyAccessReader.activeMemberIds(studyId)` |
-| 문제 읽기 | learning, meeting → problemset (A) | `QuestionReader.getQuestion(questionId)` → `QuestionInfo`, `questionIdsInOrder(problemSetIds)` |
+| 권한 확인 | 모두 → study (C) | `StudyAccessReader.requireMember(userId, studyId)`, `requireLeader(userId, studyId)`: 아니면 403 `NOT_STUDY_MEMBER`·`NOT_STUDY_LEADER`. `currentStudyId(userId)` → `Optional<Long>` |
+| 활동 중인 구성원 | learning, meeting → study (C) | `StudyAccessReader.activeMemberIds(studyId)` → `List<Long>` |
+| 문제 읽기 | learning, meeting → problemset (A) | `QuestionReader.getQuestion(questionId)` → `Optional<QuestionInfo>`, `getQuestions(questionIds)` → `List<QuestionInfo>`(요청 순서, 여러 문제를 한 번에: 오늘의 학습, 토론 후보), `questionsOf(problemSetId)` → `List<QuestionInfo>`(문제집 안 순서: 모임 범위 고르기) |
 | O 기준 변경 | meeting → problemset (A) | `QuestionWriter.changeCriterion(questionId, newCriterion)` |
 | 문제집 사용 표시 | meeting → problemset (A) | `ProblemSetWriter.markInUse(problemSetIds)`, `unmarkInUse(problemSetIds)`. 모임 범위를 정하거나 바꿀 때. 범위는 문제 단위이므로 범위에 든 문제의 문제집을 켜고, 그 문제집의 문제가 어느 범위에도 남지 않았을 때만 끈다 ([API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)) |
 | 학습 범위 제공 | learning → `OpenRangeReader` (구현: meeting, C) | 위 인터페이스 |
-| 첫 풀이 통계 | meeting → learning (B) | `LearningStatReader.firstAttemptStats(studyId, questionIds)` → `List<FirstAttemptStatInfo>` 문제별 집계만 |
-| 범위 진행 현황 | meeting → learning (B) | `LearningStatReader.completedCountByMember(studyId, questionIds)` → `Map<Long, Integer>` |
-| 공동 복습 반영 | meeting → learning (B) | `ReviewScheduleWriter.pullForwardReview(studyId, questionId, LocalDate latest)` → 바꾼 인원 수. 그 문제를 푼 ACTIVE 구성원만 바꾼다 |
+| 첫 풀이 통계 | meeting → learning (B) | `LearningStatReader.firstAttemptStats(studyId, questionIds)` → `List<FirstAttemptStatInfo>`(`questionIds` 순서, 푼 사람이 없어도 0으로 포함). 문제별 집계만 주고, 정답률과 후보 사유는 meeting이 계산한다 |
+| 범위 진행 현황 | meeting → learning (B) | `LearningStatReader.completedCountByMember(studyId, questionIds)` → `Map<Long, Integer>`(userId → 첫 풀이 채점 완료 수). ACTIVE 구성원은 0이어도 모두 포함 |
+| 공동 복습 반영 | meeting → learning (B) | `ReviewScheduleWriter.pullForwardReview(studyId, questionId, LocalDate latest)` → 바꾼 인원 수. 그 문제의 복습 상태가 있는 ACTIVE 구성원만 다음 복습일을 `min(기존, latest)`로 바꾸고 단계는 유지한다 |
 
+- `LearningStatReader`의 통계는 **ACTIVE 구성원의 기록만** 센다. 탈퇴한 사람의 기록이 토론 후보 계산에 남지 않게 하기 위해서다.
 - 첫 풀이 기록은 **집계 결과로만** 다른 도메인에 넘긴다. 첫 답변 비교 API도 learning이 직접 제공한다. 사용자와 답을 잇는 데이터가 learning 밖으로 나가지 않으므로, 익명 규칙을 지키고 테스트할 곳이 learning 한 곳이다.
 - 공동 복습 반영은 meeting의 모임 완료 트랜잭션 안에서 부른다. `ReviewScheduleWriter`는 자기 트랜잭션을 새로 열지 않는다 (기본 전파 `REQUIRED`). 그래야 일부 구성원에게만 반영되는 일이 없다 (기획서 8.3).
 - **문제집 보관 관계** (A 관리): MVP에서 문제집은 올린 스터디 하나에만 속하므로, 별도 테이블 없이 `problem_set.study_id`로 둔다. A는 스터디 id를 숫자로만 저장하고, 구성원 확인만 `StudyAccessReader`(C)로 한다.

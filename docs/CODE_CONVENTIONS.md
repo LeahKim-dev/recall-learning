@@ -60,7 +60,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 
 아래 표의 infrastructure 칸은 **방식 1** 기준이다. **방식 2**로 정하면 domain의 Entity마다 infrastructure에 `{Entity}JpaEntity`, `{Entity}Mapper`, `{Entity}RepositoryImpl`이 더해진다 (예: study는 `StudyJpaEntity`, `StudyMapper`, `StudyRepositoryImpl`, `StudyMemberJpaEntity`, `StudyMemberMapper`, `StudyMemberRepositoryImpl`). domain의 Entity 이름과 나머지 계층은 같다.
 
-### global (공통 예외: A, 나머지: 담당 합의)
+### global (공통 예외·`SecurityConfig`·JWT 필터: A, `BaseEntity`·`JpaAuditingConfig`: C)
 
 | 위치 | 파일 |
 | --- | --- |

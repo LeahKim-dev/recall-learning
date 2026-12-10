@@ -329,7 +329,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - 화면에서 JSON 파일을 읽어 본문으로 보낸다 (파일 업로드 방식은 쓰지 않음).
-- 검증: JSON 형식, 필수 항목(`title`, `question`, `answer`, `criterion`), 빈 값, 문제 수 1~200개, 요청 크기 1MB 이하. 숫자는 **[제안, 미결정 10-3]**.
+- 검증: JSON 형식, 필수 항목(`title`, `question`, `answer`, `criterion`), 빈 값, 문제 수 1~200개, 요청 크기 1MB 이하 (10-3).
 
 ```json
 // 400 INVALID_PROBLEM_SET
@@ -743,19 +743,18 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 원본 명세의 미결정 목록입니다(다음 회의 12/11). 이 문서에서 임의로 확정하지 않습니다. 결정되면 관련 문서 본문에 반영하고 이 표에서 뺍니다.
 
-결정되어 반영한 항목: 10-8 모임 범위는 문제 단위이고 문제집은 다시 고를 수 있으며 같은 문제만 두 범위에 못 들어감 ([§5](#5-모임과-학습-범위-기획서-64-68)), 10-12 base package `com.recall` ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)), 10-13 파일명 규칙 ([CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)), 10-14 문제집 보관 관계는 A가 `problem_set.study_id`로 관리 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
+결정되어 반영한 항목: 10-3 문제집 업로드 제한은 명세 제안(문제 1~200개, 1MB 이하) 그대로 ([§4](#4-문제집-보관함-기획서-63)), 10-8 모임 범위는 문제 단위이고 문제집은 다시 고를 수 있으며 같은 문제만 두 범위에 못 들어감 ([§5](#5-모임과-학습-범위-기획서-64-68)), 10-12 base package `com.recall` ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)), 10-13 파일명 규칙 ([CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)), 10-14 문제집 보관 관계는 A가 `problem_set.study_id`로 관리 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
 
 | 번호 | 정할 것 | 명세의 제안 | 상태 |
 | --- | --- | --- | --- |
-| 10-1 | 토큰 수명, 로그인 성공 후 React에서 받을 화면 주소 | Access 30분, Refresh 14일 / `/login/success` 같은 화면 | 미결정 |
+| 10-1 | 토큰 수명, 로그인 성공 후 React에서 받을 화면 주소 | Access 30분, Refresh 14일 / `/login/success` 같은 화면 | 미결정. 제안 기준으로 진행 중 |
 | 10-2 | 소셜 로그인 범위, 개발자 콘솔 앱을 누가 만들지 (돌아오는 주소 등록, Naver 테스터 등록, Kakao 동의 항목 포함) | P0는 Google + `/dev/login`, Naver·Kakao는 P1 | 미결정 |
-| 10-3 | 문제집 업로드 제한값 (문제 수, 크기) | 문제 1~200개, 1MB 이하 | 미결정 |
 | 10-4 | 올린 사람에게 보관함에서 정답을 보여 줄지 | 없음 | 미결정 |
 | 10-5 | 공통 취약 문제의 정답률 기준값 | 0.5 이하 | 미결정 |
 | 10-6 | 첫 답변 목록에 내 답 표시(`mine`) 여부 | 없음 | 미결정 |
 | 10-7 | 모임 완료 시 안건마다 결과가 꼭 있어야 하는지. 기획서에는 "안건 없이 완료 불가" 조건이 없으므로, 정해지면 기획서 6.13에도 반영 | 결과는 선택, 안건은 필수 | 미결정 |
-| 10-9 | React와 API를 잇는 방식. 다른 주소로 띄우면 CORS 설정과 쿠키 설정이 달라진다 (0.2) | 개발은 Vite proxy, 배포는 Nginx로 한 주소에 묶음 | 미결정 |
-| 10-10 | 토큰을 담는 곳 | Access Token은 프론트엔드 메모리, Refresh Token은 HttpOnly 쿠키 | 미결정 |
+| 10-9 | React와 API를 잇는 방식. 다른 주소로 띄우면 CORS 설정과 쿠키 설정이 달라진다 (0.2) | 개발은 Vite proxy, 배포는 Nginx로 한 주소에 묶음 | 미결정. 제안 기준으로 진행 중 |
+| 10-10 | 토큰을 담는 곳 | Access Token은 프론트엔드 메모리, Refresh Token은 HttpOnly 쿠키 | 미결정. 제안 기준으로 진행 중 |
 | 10-11 | Entity 방식 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)). 개발 착수(12/11) 전에 정해야 첫 Entity 코드를 쓸 수 있다 | 두 방식을 모두 적어 둠 | 미결정 |
 
 ## 11. 문서 정리 중 발견한 확인 사항
