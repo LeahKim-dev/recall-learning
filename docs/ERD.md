@@ -1,6 +1,6 @@
 # ERD
 
-엔티티, 테이블, 고유 제약, 인덱스를 정합니다. 실제 테이블은 Flyway 마이그레이션으로 만들며, 이 문서는 그 기준입니다 (마이그레이션 파일은 아직 없습니다).
+엔티티, 테이블, 고유 제약, 인덱스를 정합니다. 실제 테이블은 Flyway 마이그레이션으로 만들며, 이 문서는 그 기준입니다 (첫 마이그레이션: `src/main/resources/db/migration/V1__init.sql`).
 표기(**[확정]**, **[제안]**, **[미결정 10-n]**, **[확인 필요 11-n]**)는 [API_SPEC.md](API_SPEC.md#표기와-관련-문서)와 같습니다.
 
 | 관련 문서 | 내용 |
@@ -283,6 +283,6 @@ erDiagram
 
 | 항목 | 내용 |
 | --- | --- |
-| 열 길이 | `users` 외 테이블의 `VARCHAR`·`CHAR` 길이(예: `study.name`, `invite_code`, `problem_set.title`, `meeting.title`, `token_hash`)와 `decimal` 정밀도가 명세에 없다. 첫 마이그레이션을 쓰는 사람이 정하고 PR에 적는다 |
+| 열 길이 | V1에서 정함: `study.name` VARCHAR(50), `invite_code` CHAR(6), `problem_set.title`·`meeting.title` VARCHAR(100), `token_hash` CHAR(64)(SHA-256 16진수), 상태·종류 값 VARCHAR(20), `snapshot_reasons` VARCHAR(100), `snapshot_correct_rate` DECIMAL(5,4). 바꾸려면 새 마이그레이션을 추가한다 |
 | `meeting_problem_set (problem_set_id)` 고유 제약 | **[미결정 10-8]** 결과에 따라 추가 |
 | Entity 방식 | 테이블은 같지만 `@Table`, `@ManyToOne`, `@Version`을 어느 클래스에 붙일지가 달라진다. **[미결정 10-11]** |

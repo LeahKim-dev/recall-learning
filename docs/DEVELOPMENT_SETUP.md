@@ -99,7 +99,7 @@ recall-learning/
 ├─ src/main/resources/
 │   ├─ application.yml                      공통 설정 (비밀값 없음, 환경 변수로 받음)
 │   ├─ application-local.yml                local 프로필: .env를 읽음
-│   └─ db/migration/                        Flyway 마이그레이션 (아직 없음)
+│   └─ db/migration/                        Flyway 마이그레이션 (V1__init.sql, §6.5)
 ├─ src/test/java/com/recall/
 │   ├─ TestcontainersConfiguration.java     테스트용 MySQL 8.4 컨테이너
 │   ├─ RecallLearningApplicationTests.java  환경 확인 테스트
@@ -183,9 +183,15 @@ docker compose down -v          # 중지하고 데이터까지 삭제 (DB를 처
 ### 6.5 Flyway 마이그레이션
 
 - 위치: `src/main/resources/db/migration/`. 파일 이름은 Flyway 규칙 `V<버전>__<설명>.sql` (밑줄 두 개)을 따릅니다.
-- 마이그레이션 담당은 C입니다 ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)). 세 명이 동시에 파일을 추가할 때 버전 번호가 겹치지 않게 하는 규칙은 C가 첫 마이그레이션 PR에서 정합니다.
+- 마이그레이션 담당은 C입니다 ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)).
+- `V1__init.sql`: [ERD.md](ERD.md)의 테이블 11개(열, 외래 키, 고유 제약, 조회용 인덱스)를 만드는 첫 마이그레이션입니다.
+- **V1 이후 파일의 버전 번호는 파일을 만든 날짜·시간으로 씁니다.** 세 명이 동시에 파일을 추가해도 번호가 겹치지 않게 하기 위해서입니다.
+  - 형식: `V{yyyyMMdd_HHmm}__{설명}.sql` (한국 시간, 설명은 영어 소문자와 `_`)
+  - 예: `V20261213_1030__add_problem_set_tag.sql`
+  - Flyway는 `20261213_1030`을 버전 `20261213.1030`으로 읽으므로 V1 다음에, 날짜·시간 순서대로 실행됩니다.
+  - PR을 오래 열어 두는 사이 더 늦은 번호의 파일이 먼저 `main`에 병합되면, 내 파일이 그보다 이른 번호가 되어 Flyway가 실행을 거부합니다(`outOfOrder` 기본값 false). 이때는 병합 전에 내 파일의 번호를 현재 시각으로 바꿉니다.
 - 이미 `main`에 병합된 마이그레이션 파일은 고치지 않고 새 버전 파일을 추가합니다.
-- `ddl-auto=validate`이므로 Entity와 테이블이 맞지 않으면 애플리케이션과 테스트가 시작되지 않습니다. Entity를 추가하는 PR에 해당 테이블의 마이그레이션이 함께 있어야 합니다.
+- `ddl-auto=validate`이므로 Entity와 테이블이 맞지 않으면 애플리케이션과 테스트가 시작되지 않습니다. V1에 없는 테이블·열이 필요하면 그 Entity를 바꾸는 PR에 새 마이그레이션 파일을 함께 넣습니다.
 
 ## 7. CI
 
