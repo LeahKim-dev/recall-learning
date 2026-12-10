@@ -252,7 +252,7 @@ erDiagram
 
 | 테이블 | 고유 제약 | 막는 것 |
 | --- | --- | --- |
-| users | (provider, provider_id) | 같은 계정으로 사용자가 두 번 생김 |
+| users | (provider, provider_id) | 같은 계정으로 사용자가 두 번 생김. 동시 첫 로그인의 둘째는 먼저 만든 사용자를 다시 찾아 로그인 ([API_SPEC.md §2](API_SPEC.md#2-회원-oauth-로그인)) |
 | refresh_token | (token_hash) | |
 | study | (invite_code) | |
 | study_member | (study_id, user_id) | 같은 스터디에 두 번 가입 |
