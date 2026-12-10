@@ -110,7 +110,7 @@ user ◀── study ◀── problemset ◀── learning ◀── meeting
 
 - **읽기 계약(`~Reader`)은 방향 제한이 없다.** 어느 도메인이든 필요한 도메인의 Reader를 부를 수 있다. 예: user가 `GET /api/users/me`의 소속 스터디를 만들려고 study의 `StudyAccessReader`를 부른다.
 - **쓰기 계약(`~Writer`)은 위 그림의 방향을 지킨다.** 오른쪽은 왼쪽을 쓸 수 있지만, 왼쪽은 오른쪽을 쓰지 않는다. 지금 계약 중 Writer는 모두 meeting이 왼쪽을 부르는 것이다 (`QuestionWriter`, `ProblemSetWriter`, `ReviewScheduleWriter`).
-- **순환을 막는 규칙**: 계약 구현 클래스는 **자기 도메인의 Repository만 주입받는다.** 자기 도메인의 Service, 다른 도메인의 계약·Service는 주입받지 않는다. 읽기 계약이 서로를 부르는 구조(예: learning ↔ meeting)에서도 Spring 빈 순환이 생기지 않게 하기 위해서다.
+- **순환을 막는 규칙**: 계약 구현 클래스는 **자기 도메인의 Repository를 주입받는다.** 자기 도메인의 Service와 다른 도메인의 Service는 주입받지 않는다. 다른 도메인의 계약은 **그 구현이 자기 도메인의 Repository만 쓰는 계약만** 주입받을 수 있다. 예: learning의 `LearningStatReader`·`ReviewScheduleWriter` 구현은 활동 중인 구성원을 알려고 `StudyAccessReader.activeMemberIds`를 부른다. 이렇게 하면 계약이 다른 계약을 부르는 사슬이 한 단계를 넘지 않아, 읽기 계약이 서로를 부르는 구조(예: learning ↔ meeting)에서도 Spring 빈 순환이 생기지 않는다.
 - 다른 도메인은 application 계약으로만 부른다는 규칙(§4)은 그대로다.
 
 ```java
