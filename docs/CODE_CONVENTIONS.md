@@ -79,7 +79,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 계층 | 파일 |
 | --- | --- |
 | presentation | `StudyController` (`/api/studies`, `/join`, `/{studyId}`, `/invite-code`, `/members/me`) |
-| application | `StudyService`, `StudyAccessReader`(계약: 구성원·스터디장 확인, 활동 중인 구성원 목록) |
+| application | `StudyService`, `StudyAccessReader`(계약: 구성원·스터디장 확인, 소속 정보, 활동 중인 구성원 목록) |
 | application/dto | `CreateStudyRequest`, `JoinStudyRequest`, `StudyResponse`, `StudyDetailResponse`, `MemberResponse`, `MembershipInfo` |
 | domain | `Study`, `StudyMember`, `StudyRole`, `MemberStatus`, `InviteCodeGenerator`, `StudyRepository`, `StudyMemberRepository`, `StudyErrorCode` |
 | infrastructure | `StudyJpaRepository`, `StudyMemberJpaRepository` |
@@ -99,8 +99,8 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 계층 | 파일 |
 | --- | --- |
 | presentation | `LearningController` (`/api/learning/today`, `/questions/{id}`, `/questions/{id}/attempts`, `/questions/{id}/first-answers`), `AttemptController` (`/api/attempts/{id}`, `/grade`) |
-| application | `TodayLearningService`, `AttemptService`(제출, 조회, 채점), `FirstAnswerService`, `OpenRangeReader`(인터페이스, 구현은 meeting), `LearningStatReader`(계약: 첫 풀이 통계, 구성원별 완료 수), `ReviewScheduleWriter`(계약: 공동 복습 반영) |
-| application/dto | `TodayLearningResponse`, `QuestionToSolveResponse`, `SubmitAttemptRequest`, `SubmitAttemptResponse`, `AttemptResponse`, `GradeRequest`, `GradeResponse`, `FirstAnswersResponse`, `CurrentRangeInfo`, `FirstAttemptStatInfo` |
+| application | `TodayLearningService`, `AttemptService`(제출, 조회, 채점), `FirstAnswerService`, `LearningStatReader`(계약: 첫 풀이 통계, 구성원별 완료 수), `ReviewScheduleWriter`(계약: 공동 복습 반영) |
+| application/dto | `TodayLearningResponse`, `QuestionToSolveResponse`, `SubmitAttemptRequest`, `SubmitAttemptResponse`, `AttemptResponse`, `GradeRequest`, `GradeResponse`, `FirstAnswersResponse`, `FirstAttemptStatInfo` |
 | domain | `Attempt`, `ReviewState`, `Confidence`, `AttemptStatus`, `GradeResult`, `ReviewIntervalPolicy`(3·7·14·30·60일), `DailyQuotaCalculator`(권장량), `AttemptRepository`, `ReviewStateRepository`, `LearningErrorCode` |
 | infrastructure | `AttemptJpaRepository`, `ReviewStateJpaRepository` |
 
@@ -109,8 +109,8 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 계층 | 파일 |
 | --- | --- |
 | presentation | `MeetingController` (모임, 범위, 진행 현황, 완료), `DiscussionController` (문제별 통계, 토론 후보, 안건, 토론 결과) |
-| application | `MeetingService`(만들기, 현재 모임, 변경, 진행 현황, 완료), `CandidateService`(통계, 후보), `AgendaService`(안건 확정·조회, 토론 결과), `MeetingOpenRangeReader`(learning의 `OpenRangeReader` 구현) |
-| application/dto | `CreateMeetingRequest`, `UpdateMeetingRequest`, `MeetingResponse`, `ProgressResponse`, `QuestionStatResponse`, `CandidateResponse`, `ConfirmAgendaRequest`, `AgendaItemResponse`, `SaveAgendaResultRequest`, `AgendaResultResponse`, `CompleteMeetingResponse` |
+| application | `MeetingService`(만들기, 현재 모임, 변경, 진행 현황, 완료), `CandidateService`(통계, 후보), `AgendaService`(안건 확정·조회, 토론 결과), `OpenRangeReader`(계약: 열린 범위 제공, learning이 부름) |
+| application/dto | `CreateMeetingRequest`, `UpdateMeetingRequest`, `MeetingResponse`, `ProgressResponse`, `QuestionStatResponse`, `CandidateResponse`, `ConfirmAgendaRequest`, `AgendaItemResponse`, `SaveAgendaResultRequest`, `AgendaResultResponse`, `CompleteMeetingResponse`, `CurrentRangeInfo`, `PreviousRangeQuestionInfo` |
 | domain | `Meeting`, `MeetingQuestion`, `AgendaItem`, `MeetingStatus`, `CandidateReason`, `CandidatePolicy`(후보 조건과 정렬), `MeetingRepository`, `MeetingQuestionRepository`, `AgendaItemRepository`, `MeetingErrorCode` |
 | infrastructure | `MeetingJpaRepository`, `MeetingQuestionJpaRepository`, `AgendaItemJpaRepository` |
 
