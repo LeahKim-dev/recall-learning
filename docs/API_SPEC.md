@@ -450,7 +450,9 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - 스터디장만. 바꿀 항목만 보낸다.
-- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 범위(`questionIds`)는 400 `LEARNING_STARTED`. **날짜와 제목은 언제든 바꿀 수 있다** (모임 연기). 날짜는 POST의 `meetingDate` 규칙을 따른다.
+- 완료된 모임이면 400 `MEETING_COMPLETED`. 날짜와 제목도 바꿀 수 없다.
+- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 범위(`questionIds`)를 바꾸는 요청은 400 `LEARNING_STARTED`. 보낸 `questionIds`가 지금 범위와 **순서까지 같으면** 범위를 바꾸지 않은 것으로 보고 통과시킨다 (날짜만 바꾸는 화면이 기존 범위를 같이 보내는 경우). 순서만 달라도 범위 변경이다.
+- **날짜와 제목은 완료 전이면 언제든 바꿀 수 있다** (모임 연기). 날짜는 POST의 `meetingDate` 규칙을 따른다.
 - 날짜를 바꾸면 `daysLeft`가 바뀐다. 오늘의 학습의 `recommendedToday`는 요청마다 `daysLeft`로 계산하므로 같은 날 안에서도 바로 달라진다 ([§6](#get-apilearningtoday)).
 - `questionIds`를 보내면 범위 전체를 그 목록으로 바꾼다. 규칙은 POST와 같고, 지금 모임에 이미 든 문제는 다시 보내도 된다.
 - 범위를 바꾸면 새로 들어간 문제의 문제집은 `markInUse`, 빠진 문제의 문제집 중 **그 문제집의 문제가 어느 모임의 범위에도 남아 있지 않은 것**만 `ProblemSetWriter.unmarkInUse`를 같은 트랜잭션에서 부른다. 다른 모임 범위에 그 문제집의 문제가 남아 있으면 `in_use`는 그대로 true다. 아직 아무도 풀지 않았을 때만 범위를 바꿀 수 있으므로, 빠진 문제는 쓰인 적이 없는 것과 같다.
@@ -735,6 +737,8 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 학습 시작 전 범위에서 뺀 문제 | PATCH /api/meetings/{id} (범위 변경) → GET 보관함 | 그 문제집의 문제가 어느 범위에도 없으면 inUse false·삭제 가능, 남아 있으면 true |
 | 학습 시작 후 범위 변경 | 풀이 제출 → PATCH /api/meetings/{id} (범위 변경) | 400 LEARNING_STARTED |
 | 학습 시작 후 날짜 변경 | 풀이 제출 → PATCH /api/meetings/{id} (날짜 변경) → GET /api/learning/today | 성공, 새 날짜의 daysLeft로 recommendedToday 계산 |
+| 학습 시작 후 같은 범위와 날짜 변경 | 풀이 제출 → PATCH /api/meetings/{id} (지금 범위를 같은 순서로 + 새 날짜) | 성공 |
+| 완료된 모임 수정 | 모임 완료 → PATCH /api/meetings/{id} (날짜 변경) | 400 MEETING_COMPLETED |
 | 범위에 쓰인 문제집 삭제 | DELETE /api/problem-sets/{id} | 400 PROBLEM_SET_IN_USE |
 | 모임 만들기 중 오류 | POST /api/studies/{id}/meetings | 모임과 inUse 표시 모두 롤백 |
 | 쓰였던 문제집의 남은 문제로 범위 | POST /api/studies/{id}/meetings | 성공, range-options의 남은 문제가 줄어듦 |
