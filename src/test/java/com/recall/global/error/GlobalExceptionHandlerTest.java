@@ -19,6 +19,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 각 예외가 정해진 HTTP 상태와 {@code { code, message, details }} 모양으로 응답되는지 확인합니다 (docs/API_SPEC.md §0.4).
@@ -97,6 +99,33 @@ class GlobalExceptionHandlerTest {
         expectError(mockMvc.perform(get("/test/param").param("count", "abc")), HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
                 "요청 값이 올바르지 않습니다.")
                 .andExpect(jsonPath("$.details[0].field").value("count"));
+    }
+
+    @Test
+    void emptyBodyIsValidationError() throws Exception {
+        expectError(mockMvc.perform(post("/test/valid").contentType(MediaType.APPLICATION_JSON)),
+                HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "요청 값이 올바르지 않습니다.");
+    }
+
+    @Test
+    void methodParameterConstraintViolationReturnsFieldReasons() throws Exception {
+        expectError(mockMvc.perform(get("/test/min").param("count", "0")), HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "요청 값이 올바르지 않습니다.")
+                .andExpect(jsonPath("$.details", hasSize(1)))
+                .andExpect(jsonPath("$.details[0].field").value("count"))
+                .andExpect(jsonPath("$.details[0].reason").value("1 이상이어야 합니다."));
+    }
+
+    @Test
+    void unsupportedContentTypeIsUnsupportedMediaType() throws Exception {
+        expectError(mockMvc.perform(post("/test/valid").contentType(MediaType.TEXT_PLAIN).content("hello")),
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 요청 형식입니다.");
+    }
+
+    /** 실제 애플리케이션에서는 정적 리소스 핸들러가 없는 경로에 이 예외를 던진다. */
+    @Test
+    void noResourceFoundIsNotFound() throws Exception {
+        expectError(mockMvc.perform(get("/test/no-resource")), HttpStatus.NOT_FOUND, "NOT_FOUND", "대상을 찾을 수 없습니다.");
     }
 
     @Test
@@ -189,6 +218,15 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping("/test/param")
         void param(@RequestParam int count) {
+        }
+
+        @GetMapping("/test/min")
+        void min(@RequestParam @Min(value = 1, message = "1 이상이어야 합니다.") int count) {
+        }
+
+        @GetMapping("/test/no-resource")
+        void noResource() throws NoResourceFoundException {
+            throw new NoResourceFoundException(HttpMethod.GET, "/test/no-resource", "test/no-resource");
         }
 
         @GetMapping("/test/optimistic-lock")

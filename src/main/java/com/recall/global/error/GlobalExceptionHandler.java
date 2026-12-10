@@ -7,11 +7,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -40,6 +44,23 @@ public class GlobalExceptionHandler {
         return respond(GlobalErrorCode.VALIDATION_ERROR, details);
     }
 
+    /** {@code @RequestParam}, {@code @PathVariable} 등 메서드 파라미터에 붙인 제약({@code @Min} 등)의 위반. */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErrorResponse> handleMethodValidation(HandlerMethodValidationException e) {
+        List<FieldDetail> details = new ArrayList<>();
+        for (ParameterValidationResult result : e.getParameterValidationResults()) {
+            if (result instanceof ParameterErrors errors) {
+                errors.getFieldErrors()
+                        .forEach(error -> details.add(new FieldDetail(error.getField(), error.getDefaultMessage())));
+                continue;
+            }
+            String parameterName = result.getMethodParameter().getParameterName();
+            result.getResolvableErrors()
+                    .forEach(error -> details.add(new FieldDetail(parameterName, error.getDefaultMessage())));
+        }
+        return respond(GlobalErrorCode.VALIDATION_ERROR, details);
+    }
+
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ErrorResponse> handleMissingParameter(MissingServletRequestParameterException e) {
         return respond(GlobalErrorCode.VALIDATION_ERROR, List.of(new FieldDetail(e.getParameterName(), "필수 값입니다.")));
@@ -64,6 +85,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
         return respond(GlobalErrorCode.METHOD_NOT_ALLOWED, List.of());
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException e) {
+        return respond(GlobalErrorCode.UNSUPPORTED_MEDIA_TYPE, List.of());
     }
 
     /** 낙관적 락 충돌. 커밋 시점에 나오므로 다시 읽어 다른 코드로 바꾸지 않습니다 (docs/API_SPEC.md §0.4). */
