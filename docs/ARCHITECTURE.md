@@ -110,7 +110,7 @@ user ◀── study ◀── problemset ◀── learning ◀── meeting
 
 - **읽기 계약(`~Reader`)은 방향 제한이 없다.** 어느 도메인이든 필요한 도메인의 Reader를 부를 수 있다. 예: user가 `GET /api/users/me`의 소속 스터디를 만들려고 study의 `StudyAccessReader`를 부른다.
 - **쓰기 계약(`~Writer`)은 위 그림의 방향을 지킨다.** 오른쪽은 왼쪽을 쓸 수 있지만, 왼쪽은 오른쪽을 쓰지 않는다. 지금 계약 중 Writer는 모두 meeting이 왼쪽을 부르는 것이다 (`QuestionWriter`, `ProblemSetWriter`, `ReviewScheduleWriter`).
-- **순환을 막는 규칙**: 계약 구현 클래스는 **자기 도메인의 Repository만 주입받는다.** 자기 도메인의 Service나 다른 도메인의 계약은 주입받지 않는다. 읽기 계약이 서로를 부르는 구조(예: learning ↔ meeting)에서도 Spring 빈 순환이 생기지 않게 하기 위해서다.
+- **순환을 막는 규칙**: 계약 구현 클래스는 **자기 도메인의 Repository만 주입받는다.** 자기 도메인의 Service, 다른 도메인의 계약·Service는 주입받지 않는다. 읽기 계약이 서로를 부르는 구조(예: learning ↔ meeting)에서도 Spring 빈 순환이 생기지 않게 하기 위해서다.
 - 다른 도메인은 application 계약으로만 부른다는 규칙(§4)은 그대로다.
 
 ```java
@@ -140,6 +140,7 @@ public record PreviousRangeQuestionInfo(Long questionId, Long meetingId, String 
 - 결과가 없으면 예외 대신 `Optional.empty()` 또는 빈 목록을 돌려준다. 예외를 던지는 것은 `StudyAccessReader`의 `require~` 메서드뿐이다.
 - 계약은 새 트랜잭션을 열지 않는다 (기본 전파 `REQUIRED`). 부르는 쪽의 트랜잭션에 참여한다.
 - `QuestionInfo.studyId`는 그 문제가 속한 문제집의 스터디다(`problem_set.study_id`). 부르는 쪽은 이 값으로 다른 스터디의 문제가 섞이지 않았는지 확인한다 (예: 모임 범위 지정과 남은 문제 조회, [API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)).
+- `StudyAccessReader`의 `currentStudyId`와 `currentMembership`은 둘 다 둔다. `currentStudyId`는 경로에 studyId가 없는 API(`GET /api/learning/today` 등)가 요청마다 쓰고, `currentMembership`은 스터디 이름과 역할이 필요한 `GET /api/users/me`가 쓴다.
 - `MembershipInfo.role`은 `StudyRole`의 이름(`LEADER`, `MEMBER`)을 문자열로 담는다. 다른 도메인에 study의 enum을 노출하지 않기 위해서다.
 - `getQuestions`는 없는 id를 예외 없이 결과에서 뺀다. 부르는 쪽은 돌려받은 개수가 요청보다 적으면 없는 문제가 섞였다고 판단한다 (모임 범위 지정에서는 404 `NOT_FOUND`).
 
