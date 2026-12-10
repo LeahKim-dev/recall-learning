@@ -97,6 +97,9 @@ server: {
 - **비즈니스 규칙 위반**(예: 학습이 시작된 범위를 바꾸려 함)과 **저장된 현재 상태와 맞지 않는 요청**(예: 이미 채점한 풀이를 다시 채점)은 400으로 응답한다. 409는 쓰지 않는다.
 - 400은 요청 형식 오류(`VALIDATION_ERROR`, `INVALID_PROBLEM_SET`)와 비즈니스 규칙 위반을 함께 가리킨다. 클라이언트는 HTTP 상태가 아니라 `code`로 무엇이 잘못됐는지 구분한다.
 - 동시 요청 때문에 DB 고유 제약 위반이 나면 그 규칙의 `code`(400)로 바꿔 응답한다 ([ERD.md §5](ERD.md#5-고유-제약)).
+- 낙관적 락 충돌(`Meeting.version`, `ReviewState.version`)과, [ERD.md §5](ERD.md#5-고유-제약) 표에 **일반 코드**로 적은 제약(지금은 `uk_review_state_user_id_question_id` 하나. 같은 풀이를 동시에 처음 채점할 때)의 위반은 **일반 코드 하나**(400)로 응답한다. 다시 시도하면 풀리는 동시성 충돌에만 쓴다. `message`는 "다른 요청이 먼저 처리되었습니다. 다시 시도해 주세요"라는 뜻을 드러낸다. 코드 이름은 아직 정하지 않았다 **[미결정]** (#30, A의 `global/error`와 함께 정한다. #29).
+- ERD §5 표에 응답이 적힌 제약만 위반을 응답 코드로 바꾼다. 그 밖의 DB 오류(외래 키, `NOT NULL` 위반 등)는 코드 버그이므로 일반 코드로 감추지 않고 500으로 둔다.
+- 낙관적 락 예외는 커밋 시점에 나오므로 서버가 다시 읽어 다른 `code`로 바꾸지 않는다. 클라이언트가 다시 시도하면 서비스의 상태 검사가 맞는 `code`(`MEETING_COMPLETED`, `ALREADY_GRADED` 등)를 낸다.
 - 같은 요청이 다시 와서 나가는 `ALREADY_GRADED`, `ATTEMPT_IN_PROGRESS`는 `message`에 이미 처리된 요청이라는 뜻을 드러낸다. 예: "이미 채점한 풀이입니다.", "채점하지 않은 풀이가 이미 있습니다." (문구는 B가 정한다)
 
 | HTTP | code | 언제 |
@@ -452,6 +455,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 - 스터디장만. 바꿀 항목만 보낸다.
 - 완료된 모임이면 400 `MEETING_COMPLETED`. 날짜와 제목도 바꿀 수 없다.
 - 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 범위(`questionIds`)를 바꾸는 요청은 400 `LEARNING_STARTED`. 보낸 `questionIds`가 지금 범위와 **순서까지 같으면** 범위를 바꾸지 않은 것으로 보고 통과시킨다 (날짜만 바꾸는 화면이 기존 범위를 같이 보내는 경우). 순서만 달라도 범위 변경이다.
+- "풀기 시작했는지"는 learning의 `LearningStatReader.hasAnyAttempt(questionIds)`로 판단한다. `questionIds`를 보낸 요청에서만 부르고, 지금 모임의 범위를 넘긴다. 채점 전 풀이와 탈퇴한 구성원의 풀이도 센다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). 새로 고른 문제는 다른 범위에 든 적이 없어 풀이 기록이 있을 수 없으므로 넘기지 않는다.
 - **날짜와 제목은 완료 전이면 언제든 바꿀 수 있다** (모임 연기). 날짜는 POST의 `meetingDate` 규칙을 따른다.
 - 날짜를 바꾸면 `daysLeft`가 바뀐다. 오늘의 학습의 `recommendedToday`는 요청마다 `daysLeft`로 계산하므로 같은 날 안에서도 바로 달라진다 ([§6](#get-apilearningtoday)).
 - `questionIds`를 보내면 범위 전체를 그 목록으로 바꾼다. 규칙은 POST와 같고, 지금 모임에 이미 든 문제는 다시 보내도 된다.
@@ -480,7 +484,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ### DELETE /api/meetings/{meetingId} (P1)
 
 - 잘못 만든 모임을 지운다. 스터디장만.
-- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 400 `LEARNING_STARTED`, 완료된 모임이면 400 `MEETING_COMPLETED`. 학습이 시작된 모임은 날짜·제목만 바꾸거나(PATCH) 완료한다.
+- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 400 `LEARNING_STARTED`(판단은 PATCH와 같이 `hasAnyAttempt`에 지금 범위를 넘긴다), 완료된 모임이면 400 `MEETING_COMPLETED`. 학습이 시작된 모임은 날짜·제목만 바꾸거나(PATCH) 완료한다.
 - 아직 아무도 풀지 않았으므로 기록은 남기지 않고 실제로 지운다. 같은 트랜잭션에서 모임, 그 범위(`meeting_question`), 안건을 지우고, 범위에서 빠진 문제의 문제집에 PATCH와 같은 규칙으로 `ProblemSetWriter.unmarkInUse`를 부른다. 그 문제들은 다른 모임의 범위로 다시 고를 수 있다.
 - 204, 본문 없음.
 
@@ -585,6 +589,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 - 본인만. 이미 채점했으면 400 `ALREADY_GRADED` (같은 요청이 두 번 와도 한 번만 반영).
 - 채점 저장과 복습 일정 갱신은 **한 트랜잭션** (기획서 8.1).
+- `ReviewState`는 **첫 채점 때** 만든다. 제출 때는 다음 복습일이 정해지지 않았기 때문이다. 같은 풀이를 동시에 처음 채점하면 둘째는 `ReviewState (user_id, question_id)` 고유 제약에, 이미 상태가 있는 문제의 채점이 모임 완료의 공동 복습 반영과 겹치면 `version`에 걸려 일반 코드(0.4)로 실패한다. 다시 시도하면 `ALREADY_GRADED`가 나오거나 채점이 반영된다.
 - 간격: 첫 O 3일 → 7 → 14 → 30 → 60일, X는 1일 뒤이고 단계 초기화.
 
 ## 7. 토론 (기획서 6.9 ~ 6.13)
@@ -686,9 +691,9 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 - 스터디장만. 안건이 없으면 400 `AGENDA_NOT_CONFIRMED` (안건 필수·결과 선택은 초안, **[미결정 10-7]**). 이미 완료면 400 `MEETING_COMPLETED`.
 - 한 트랜잭션에서: 모임 상태 완료 → 안건 문제마다, 그 문제를 푼 구성원의 다음 복습일을 **min(기존 예정일, 완료일 + 3일)** 로 바꾼다. 복습 단계는 유지한다.
-- 아직 한 번도 풀지 않은 구성원은 바꾸지 않는다.
+- 아직 한 번도 풀지 않은 구성원은 바꾸지 않는다. 복습 상태는 첫 채점 때 만들어지므로, 제출만 하고 채점 전인 구성원도 바뀌지 않는다 (MVP에서는 받아들인다).
 - **완료 시점에 스터디에 남아 있는 구성원(`StudyMember.status = ACTIVE`)만** 바꾼다. 탈퇴한 사람의 복습 일정은 그대로 둔다 (기획서 6.13 "모임 완료 시점에 해당 스터디에 소속된 구성원").
-- 동시에 두 번 요청이 와도 한 번만 반영되어야 한다. `Meeting.version` 낙관적 락으로 막는다 ([ERD.md §3.1](ERD.md#31-엔티티-목록)). 충돌했을 때 어떤 `code`로 응답할지는 아직 정하지 않았다 **[미결정]**.
+- 동시에 두 번 요청이 와도 한 번만 반영되어야 한다. `Meeting.version` 낙관적 락으로 막는다 ([ERD.md §3.1](ERD.md#31-엔티티-목록)). 충돌하면 일반 코드(0.4)로 응답하고, 다시 시도하면 모임이 이미 `COMPLETED`라 `MEETING_COMPLETED`가 나온다. 일반 코드의 이름은 아직 정하지 않았다 **[미결정]**. 공동 복습 반영은 구성원별로 `ReviewState` 엔티티를 고쳐서 하며([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)), 같은 시점의 채점과 `version`이 부딪히면 완료 전체가 롤백되고 일반 코드로 응답한다. 스터디장이 다시 요청하면 된다.
 
 ## 8. 도메인 구조와 데이터 (다른 문서로 이동)
 
@@ -736,6 +741,10 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 모임 범위 지정 후 사용 표시 | POST /api/studies/{id}/meetings → GET /api/studies/{id}/problem-sets | 고른 문제의 문제집 inUse가 true |
 | 학습 시작 전 범위에서 뺀 문제 | PATCH /api/meetings/{id} (범위 변경) → GET 보관함 | 그 문제집의 문제가 어느 범위에도 없으면 inUse false·삭제 가능, 남아 있으면 true |
 | 학습 시작 후 범위 변경 | 풀이 제출 → PATCH /api/meetings/{id} (범위 변경) | 400 LEARNING_STARTED |
+| 채점 전 풀이만 있는 범위 변경 | 풀이 제출(채점 안 함) → PATCH /api/meetings/{id} (범위 변경) | 400 LEARNING_STARTED |
+| 탈퇴한 구성원만 푼 범위 변경 | 풀이 제출 → 탈퇴 → PATCH /api/meetings/{id} (범위 변경) | 400 LEARNING_STARTED |
+| 같은 풀이 동시 첫 채점 | POST /api/attempts/{id}/grade 동시 두 번 | 한 번만 반영, 나머지는 일반 코드. 다시 요청하면 400 ALREADY_GRADED |
+| 채점과 모임 완료가 겹침 | 같은 문제의 채점과 POST /api/meetings/{id}/complete 동시 | 한쪽만 일반 코드로 실패하고, 다시 시도하면 성공 |
 | 학습 시작 후 날짜 변경 | 풀이 제출 → PATCH /api/meetings/{id} (날짜 변경) → GET /api/learning/today | 성공, 새 날짜의 daysLeft로 recommendedToday 계산 |
 | 학습 시작 후 같은 범위와 날짜 변경 | 풀이 제출 → PATCH /api/meetings/{id} (지금 범위를 같은 순서로 + 새 날짜) | 성공 |
 | 완료된 모임 수정 | 모임 완료 → PATCH /api/meetings/{id} (날짜 변경) | 400 MEETING_COMPLETED |
