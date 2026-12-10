@@ -94,10 +94,24 @@ server: {
 }
 ```
 
+- **비즈니스 규칙 위반**(예: 학습이 시작된 범위를 바꾸려 함)과 **저장된 현재 상태와 맞지 않는 요청**(예: 이미 채점한 풀이를 다시 채점)은 400으로 응답한다. 409는 쓰지 않는다.
+- 400은 요청 형식 오류(`VALIDATION_ERROR`, `INVALID_PROBLEM_SET`)와 비즈니스 규칙 위반을 함께 가리킨다. 클라이언트는 HTTP 상태가 아니라 `code`로 무엇이 잘못됐는지 구분한다.
+- 동시 요청 때문에 DB 고유 제약 위반이 나면 그 규칙의 `code`(400)로 바꿔 응답한다 ([ERD.md §5](ERD.md#5-고유-제약)).
+- 같은 요청이 다시 와서 나가는 `ALREADY_GRADED`, `ATTEMPT_IN_PROGRESS`는 `message`에 이미 처리된 요청이라는 뜻을 드러낸다. 예: "이미 채점한 풀이입니다.", "채점하지 않은 풀이가 이미 있습니다." (문구는 B가 정한다)
+
 | HTTP | code | 언제 |
 | --- | --- | --- |
 | 400 | VALIDATION_ERROR | 요청 값이 잘못됨. `details`에 항목별 이유 |
 | 400 | INVALID_PROBLEM_SET | 문제집 JSON 검증 실패. `details`에 몇 번째 문제의 어느 항목인지 |
+| 400 | ALREADY_IN_STUDY | 이미 스터디에 속해 있음 (MVP는 1인 1스터디) |
+| 400 | ACTIVE_MEETING_EXISTS | 진행 중인 모임이 이미 있음 |
+| 400 | LEARNING_STARTED | 학습이 시작된 범위를 바꾸려 함 |
+| 400 | PROBLEM_SET_IN_USE | 학습 범위에 쓰인 문제집을 지우려 함 |
+| 400 | QUESTION_ALREADY_IN_RANGE | 이미 다른 모임의 범위에 들어간 문제를 범위로 고름. `details`에 문제 id |
+| 400 | ATTEMPT_IN_PROGRESS | 채점을 끝내지 않은 풀이가 있음. `details`에 attemptId |
+| 400 | ALREADY_GRADED | 이미 채점한 풀이 |
+| 400 | MEETING_COMPLETED | 이미 완료된 모임 |
+| 400 | AGENDA_NOT_CONFIRMED | 안건을 확정하지 않고 모임을 완료하려 함 |
 | 401 | UNAUTHENTICATED | 토큰이 없음 |
 | 401 | TOKEN_EXPIRED | Access Token 만료. 화면은 `/api/auth/refresh`를 부른 뒤 다시 요청 |
 | 401 | INVALID_TOKEN | 서명이 틀리거나 형식이 잘못된 토큰 |
@@ -109,15 +123,6 @@ server: {
 | 403 | OWN_GRADING_REQUIRED | 자기 채점을 끝내기 전에 남의 답을 보려 함 |
 | 404 | NOT_FOUND | 없는 대상 |
 | 404 | INVALID_INVITE_CODE | 초대 코드가 틀림 |
-| 409 | ALREADY_IN_STUDY | 이미 스터디에 속해 있음 (MVP는 1인 1스터디) |
-| 409 | ACTIVE_MEETING_EXISTS | 진행 중인 모임이 이미 있음 |
-| 409 | LEARNING_STARTED | 학습이 시작된 범위를 바꾸려 함 |
-| 409 | PROBLEM_SET_IN_USE | 학습 범위에 쓰인 문제집을 지우려 함 |
-| 409 | QUESTION_ALREADY_IN_RANGE | 이미 다른 모임의 범위에 들어간 문제를 범위로 고름. `details`에 문제 id |
-| 409 | ATTEMPT_IN_PROGRESS | 채점을 끝내지 않은 풀이가 있음. `details`에 attemptId |
-| 409 | ALREADY_GRADED | 이미 채점한 풀이 |
-| 409 | MEETING_COMPLETED | 이미 완료된 모임 |
-| 409 | AGENDA_NOT_CONFIRMED | 안건을 확정하지 않고 모임을 완료하려 함 |
 
 코드 문자열과 Java enum 상수 이름은 같게 둡니다 ([CODE_CONVENTIONS.md §4](CODE_CONVENTIONS.md#4-dto와-오류-코드)).
 
@@ -274,7 +279,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 { "id": 1, "name": "CS 면접 스터디", "inviteCode": "K7Q2MX", "role": "LEADER" }
 ```
 
-- 이미 스터디에 속해 있으면 409 `ALREADY_IN_STUDY`.
+- 이미 스터디에 속해 있으면 400 `ALREADY_IN_STUDY`.
 
 ### POST /api/studies/join
 
@@ -283,7 +288,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - 200: `GET /api/studies/{studyId}`와 같은 응답.
-- 404 `INVALID_INVITE_CODE`, 409 `ALREADY_IN_STUDY`.
+- 404 `INVALID_INVITE_CODE`, 400 `ALREADY_IN_STUDY`.
 
 ### GET /api/studies/{studyId}
 
@@ -382,7 +387,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 
 ### DELETE /api/problem-sets/{setId}
 
-- 올린 사람만 (아니면 403 `NOT_UPLOADER`). `in_use`가 true인 문제집은 409 `PROBLEM_SET_IN_USE`.
+- 올린 사람만 (아니면 403 `NOT_UPLOADER`). `in_use`가 true인 문제집은 400 `PROBLEM_SET_IN_USE`.
 - P0로 둔 이유: 질문과 모범 답안은 고칠 수 없으므로(기획서 6.3), 오타나 잘못된 문제가 든 문제집을 올렸을 때 범위에 넣기 전에 지우고 다시 올리는 방법이 필요하다.
 - 범위에 쓰이기 전이라 풀이 기록이 없으므로, 문제집과 문제를 실제로 지워도 된다.
 
@@ -407,7 +412,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 }
 ```
 
-- 스터디장만. 진행 중인 모임이 있으면 409 `ACTIVE_MEETING_EXISTS`.
+- 스터디장만. 진행 중인 모임이 있으면 400 `ACTIVE_MEETING_EXISTS`.
 - 범위는 **문제 단위**로 고른다. 범위 안 순서는 `questionIds`의 순서다.
 - 화면은 문제집과 개수를 고르게 하고, `range-options`의 `remainingQuestionIds` 앞에서부터 그 개수만큼 담아 보낸다. 개수를 비우면 남은 문제 전체다. 문제를 빼거나 더하는 수동 선택은 나중에 화면에만 붙이면 되고, 이 API는 바뀌지 않는다.
 - 응답의 `problemSets`는 범위에 든 문제의 문제집별 요약이고, `questionCount`는 그 문제집에서 범위에 든 문제 수다.
@@ -416,7 +421,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 - 이 스터디 문제집의 문제가 아닌 id(없는 문제, 다른 스터디의 문제)가 있으면 404 `NOT_FOUND`. 다른 스터디 자료가 있는지 드러내지 않으려고 "없는 대상"과 같게 다룬다. 문제의 스터디는 `QuestionInfo.studyId`로 확인한다.
 - 같은 트랜잭션에서 고른 문제가 속한 문제집에 `ProblemSetWriter.markInUse(problemSetIds)`를 부른다 (4장 `inUse`).
 - **문제집은 다시 고를 수 있다.** 이전 모임에서 그 문제집의 일부만 썼다면, 다음 모임에서 남은 문제를 이어서 고른다.
-- **같은 문제는 두 모임의 범위에 들어갈 수 없다** (409 `QUESTION_ALREADY_IN_RANGE`, `details`에 겹친 문제 id). 이미 푼 문제가 `totalQuestions`, 진행률, 토론 후보에 섞이지 않게 해서 기획서 6.4의 "이미 학습한 문제는 신규 문제로 중복 등록하지 않는다"를 지킨다. 동시에 두 모임이 같은 문제를 고르면 DB 고유 제약이 하나만 통과시킨다 ([ERD.md §5](ERD.md#5-고유-제약)). 이전 범위에서 못 푼 문제는 `carryOver`로 계속 나온다.
+- **같은 문제는 두 모임의 범위에 들어갈 수 없다** (400 `QUESTION_ALREADY_IN_RANGE`, `details`에 겹친 문제 id). 이미 푼 문제가 `totalQuestions`, 진행률, 토론 후보에 섞이지 않게 해서 기획서 6.4의 "이미 학습한 문제는 신규 문제로 중복 등록하지 않는다"를 지킨다. 동시에 두 모임이 같은 문제를 고르면 DB 고유 제약이 하나만 통과시킨다 ([ERD.md §5](ERD.md#5-고유-제약)). 이전 범위에서 못 푼 문제는 `carryOver`로 계속 나온다.
 
 ### GET /api/studies/{studyId}/meetings/range-options
 
@@ -445,7 +450,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - 스터디장만. 바꿀 항목만 보낸다.
-- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 날짜와 범위는 409 `LEARNING_STARTED`. 제목은 언제든 바꿀 수 있다.
+- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 날짜와 범위는 400 `LEARNING_STARTED`. 제목은 언제든 바꿀 수 있다.
 - `questionIds`를 보내면 범위 전체를 그 목록으로 바꾼다. 규칙은 POST와 같고, 지금 모임에 이미 든 문제는 다시 보내도 된다.
 - 범위를 바꾸면 새로 들어간 문제의 문제집은 `markInUse`, 빠진 문제의 문제집 중 **그 문제집의 문제가 어느 모임의 범위에도 남아 있지 않은 것**만 `ProblemSetWriter.unmarkInUse`를 같은 트랜잭션에서 부른다. 다른 모임 범위에 그 문제집의 문제가 남아 있으면 `in_use`는 그대로 true다. 아직 아무도 풀지 않았을 때만 범위를 바꿀 수 있으므로, 빠진 문제는 쓰인 적이 없는 것과 같다.
 
@@ -472,7 +477,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ### DELETE /api/meetings/{meetingId} (P1)
 
 - 잘못 만든 모임을 지운다. 스터디장만.
-- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 409 `LEARNING_STARTED`, 완료된 모임이면 409 `MEETING_COMPLETED`. 학습이 시작된 모임은 날짜만 바꾸거나 완료한다.
+- 범위 안의 문제를 **한 명이라도 풀기 시작했으면** 400 `LEARNING_STARTED`, 완료된 모임이면 400 `MEETING_COMPLETED`. 학습이 시작된 모임은 날짜만 바꾸거나 완료한다.
 - 아직 아무도 풀지 않았으므로 기록은 남기지 않고 실제로 지운다. 같은 트랜잭션에서 모임, 그 범위(`meeting_question`), 안건을 지우고, 범위에서 빠진 문제의 문제집에 PATCH와 같은 규칙으로 `ProblemSetWriter.unmarkInUse`를 부른다. 그 문제들은 다른 모임의 범위로 다시 고를 수 있다.
 - 204, 본문 없음.
 
@@ -557,8 +562,8 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 - `confidence`: `CONFIDENT`(확신해요) / `UNSURE`(헷갈려요).
 - 이 응답에서 처음으로 정답과 O 기준을 내려준다. 서버는 이때의 O 기준을 풀이 기록에 **복사해 저장**한다 (기획서 6.12).
-- 같은 문제에 채점하지 않은 풀이가 있으면 409 `ATTEMPT_IN_PROGRESS` (`details`에 attemptId).
-- 같은 요청이 동시에 두 번 와도 첫 풀이는 하나만 생겨야 한다. 서비스의 확인만으로는 막지 못하므로 DB 고유 제약으로 막는다 ([ERD.md §5](ERD.md#5-고유-제약)의 `first_flag`, `open_flag` 고유 제약). 제약 위반은 409 `ATTEMPT_IN_PROGRESS`로 바꿔 응답한다.
+- 같은 문제에 채점하지 않은 풀이가 있으면 400 `ATTEMPT_IN_PROGRESS` (`details`에 attemptId).
+- 같은 요청이 동시에 두 번 와도 첫 풀이는 하나만 생겨야 한다. 서비스의 확인만으로는 막지 못하므로 DB 고유 제약으로 막는다 ([ERD.md §5](ERD.md#5-고유-제약)의 `first_flag`, `open_flag` 고유 제약). 제약 위반은 400 `ATTEMPT_IN_PROGRESS`로 바꿔 응답한다.
 - 답안과 확신도는 이후 바꿀 수 없다.
 - "제출한 답은 스터디 안에서 이름 없이 공유될 수 있다"는 안내는 답안 입력 화면에서 보여 준다 (기획서 6.10).
 
@@ -575,7 +580,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 { "attemptId": 78, "result": "O", "step": 1, "nextReviewDate": "2026-12-16" }
 ```
 
-- 본인만. 이미 채점했으면 409 `ALREADY_GRADED` (같은 요청이 두 번 와도 한 번만 반영).
+- 본인만. 이미 채점했으면 400 `ALREADY_GRADED` (같은 요청이 두 번 와도 한 번만 반영).
 - 채점 저장과 복습 일정 갱신은 **한 트랜잭션** (기획서 8.1).
 - 간격: 첫 O 3일 → 7 → 14 → 30 → 60일, X는 1일 뒤이고 단계 초기화.
 
@@ -659,7 +664,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 { "questionId": 101, "conclusion": "...", "criterionChanged": true, "criterion": "실행 단위, 메모리 공유 범위를 모두 설명하면 O" }
 ```
 
-- 스터디장만. 완료된 모임이면 409 `MEETING_COMPLETED`.
+- 스터디장만. 완료된 모임이면 400 `MEETING_COMPLETED`.
 - `newCriterion`이 없거나 `null`이면 결론만 저장한다.
 - 바뀐 O 기준은 **이후 제출하는 풀이부터** 적용된다. 이미 낸 풀이(채점 전 포함)는 저장된 당시 기준을 쓴다.
 - 질문과 모범 답안은 바꿀 수 없다.
@@ -676,7 +681,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 }
 ```
 
-- 스터디장만. 안건이 없으면 409 `AGENDA_NOT_CONFIRMED` (안건 필수·결과 선택은 초안, **[미결정 10-7]**). 이미 완료면 409 `MEETING_COMPLETED`.
+- 스터디장만. 안건이 없으면 400 `AGENDA_NOT_CONFIRMED` (안건 필수·결과 선택은 초안, **[미결정 10-7]**). 이미 완료면 400 `MEETING_COMPLETED`.
 - 한 트랜잭션에서: 모임 상태 완료 → 안건 문제마다, 그 문제를 푼 구성원의 다음 복습일을 **min(기존 예정일, 완료일 + 3일)** 로 바꾼다. 복습 단계는 유지한다.
 - 아직 한 번도 풀지 않은 구성원은 바꾸지 않는다.
 - **완료 시점에 스터디에 남아 있는 구성원(`StudyMember.status = ACTIVE`)만** 바꾼다. 탈퇴한 사람의 복습 일정은 그대로 둔다 (기획서 6.13 "모임 완료 시점에 해당 스터디에 소속된 구성원").
@@ -716,10 +721,10 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 범위 확정 전 문제 노출 | GET /api/learning/questions/{id} | 403 QUESTION_NOT_OPEN |
 | 답안 제출 전 정답 조회 | GET /api/learning/questions/{id}, GET /api/problem-sets/{id} | 정답 필드 없음 |
 | 자기 채점 전 타인 답변 조회 | GET /api/learning/questions/{id}/first-answers | 403 OWN_GRADING_REQUIRED |
-| 동일 풀이 중복 채점 | POST /api/attempts/{id}/grade 두 번 | 두 번째 409, 일정 한 번만 변경 |
+| 동일 풀이 중복 채점 | POST /api/attempts/{id}/grade 두 번 | 두 번째 400 `ALREADY_GRADED`, 일정 한 번만 변경 |
 | 채점 처리 중 오류 | POST /api/attempts/{id}/grade | 채점과 일정 모두 롤백 |
 | 반복 풀이 | GET /api/meetings/{id}/question-stats | 사람당 한 번만 셈 |
-| 같은 문제 동시 제출 | POST /api/learning/questions/{id}/attempts 동시 두 번 | 풀이 하나만 생기고 나머지는 409 |
+| 같은 문제 동시 제출 | POST /api/learning/questions/{id}/attempts 동시 두 번 | 풀이 하나만 생기고 나머지는 400 `ATTEMPT_IN_PROGRESS` |
 | 최소 인원 미달 | GET /api/meetings/{id}/candidates | 후보에서 제외 |
 | 자정 전후 | GET /api/learning/today | 한국 시간 기준 날짜 |
 | 남은 일수 0 | GET /api/learning/today | recommendedToday null, 오류 없음 |
@@ -727,17 +732,17 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 다음 날 권장량 | 다음 날로 고정한 Clock → GET /api/learning/today | 새 startRemaining과 daysLeft로 다시 계산, doneToday 0 |
 | 모임 범위 지정 후 사용 표시 | POST /api/studies/{id}/meetings → GET /api/studies/{id}/problem-sets | 고른 문제의 문제집 inUse가 true |
 | 학습 시작 전 범위에서 뺀 문제 | PATCH /api/meetings/{id} (범위 변경) → GET 보관함 | 그 문제집의 문제가 어느 범위에도 없으면 inUse false·삭제 가능, 남아 있으면 true |
-| 범위에 쓰인 문제집 삭제 | DELETE /api/problem-sets/{id} | 409 PROBLEM_SET_IN_USE |
+| 범위에 쓰인 문제집 삭제 | DELETE /api/problem-sets/{id} | 400 PROBLEM_SET_IN_USE |
 | 모임 만들기 중 오류 | POST /api/studies/{id}/meetings | 모임과 inUse 표시 모두 롤백 |
 | 쓰였던 문제집의 남은 문제로 범위 | POST /api/studies/{id}/meetings | 성공, range-options의 남은 문제가 줄어듦 |
-| 이미 범위에 든 문제를 다시 범위로 | POST /api/studies/{id}/meetings | 409 QUESTION_ALREADY_IN_RANGE |
+| 이미 범위에 든 문제를 다시 범위로 | POST /api/studies/{id}/meetings | 400 QUESTION_ALREADY_IN_RANGE |
 | 두 모임이 같은 문제를 동시에 고름 | 범위 지정 요청 동시 두 번 | 하나만 성공 |
 | 탈퇴한 구성원의 공동 복습 | 탈퇴 → POST /api/meetings/{id}/complete | 탈퇴한 사람의 복습일은 그대로 |
 | O 기준 변경 후 기존 기록 | PUT .../result → GET /api/attempts/{id} | 당시 기준 그대로 |
 | 풀이 중 O 기준 변경 | 제출 → 기준 변경 → 채점 | 제출 당시 기준 유지 |
 | 중복 모임 완료 | POST /api/meetings/{id}/complete 동시 두 번 | 한 번만 반영 |
 | 학습 시작 전 모임 취소 | DELETE /api/meetings/{id} → GET /api/studies/{id}/meetings/range-options | 그 모임의 문제가 다시 남은 문제로 나옴, 다른 범위에 없는 문제집은 inUse false |
-| 학습 시작 후 모임 취소 | DELETE /api/meetings/{id} | 409 LEARNING_STARTED |
+| 학습 시작 후 모임 취소 | DELETE /api/meetings/{id} | 400 LEARNING_STARTED |
 | 기존 복습일이 더 빠름 | POST /api/meetings/{id}/complete | 기존 날짜 유지 |
 
 ## 10. 정할 것
