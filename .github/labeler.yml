@@ -9,14 +9,11 @@ backend:
           - "build.gradle*"
           - "settings.gradle*"
           - "gradle/**"
-          - "backend/**"
 
 frontend:
   - changed-files:
       - any-glob-to-any-file:
           - "frontend/**"
-          - "src/main/resources/templates/**"
-          - "src/main/resources/static/**"
 
 test:
   - changed-files:
