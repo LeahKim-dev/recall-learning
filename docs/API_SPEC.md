@@ -240,7 +240,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - 스터디가 없으면 `"study": null`. 화면은 이 값으로 "스터디 만들기/가입" 화면을 보여 준다.
-- **[확인 필요 11-3]** `study` 정보는 study 도메인에 있으므로 user가 study를 불러야 하는데, 의존 방향(user ◀ study)에서 user는 study를 부를 수 없다.
+- `study`는 user의 application이 study의 `StudyAccessReader.currentMembership(userId)`를 불러 채운다. 읽기 계약은 방향 제한이 없다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
 
 ### PATCH /api/users/me (P1)
 
@@ -362,7 +362,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - `inUse`: 이 문제집의 문제가 하나라도 모임의 학습 범위에 들어갔는지 (`problem_set.in_use`). true면 삭제할 수 없다.
-- `in_use`는 A(problemset)가 스스로 계산하지 않는다. 모임 범위 정보는 C(meeting)에 있고 problemset은 meeting을 부를 수 없으므로([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)), **meeting이 모임 범위를 정할 때 problemset의 계약 `ProblemSetWriter.markInUse`를 불러 켜 둔다.** problemset은 자기 열만 본다. **[확정]** 정본(명세 최신본)의 설계
+- `in_use`는 A(problemset)가 스스로 계산하지 않는다. 어느 문제가 어느 범위에 들었는지는 C(meeting)의 `meeting_question`에만 있으므로, problemset이 목록을 보여 줄 때마다 meeting을 부르지 않도록 **meeting이 모임 범위를 정할 때 problemset의 계약 `ProblemSetWriter.markInUse`를 불러 켜 둔다.** problemset은 자기 열만 본다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). **[확정]** 정본(명세 최신본)의 설계
 
 ### GET /api/problem-sets/{setId}
 
@@ -759,7 +759,6 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 | 번호 | 내용 | 관련 위치 |
 | --- | --- | --- |
-| 11-3 | `GET /api/users/me`의 `study` 정보를 만들려면 user가 study를 불러야 하는데, 의존 방향(user ◀ study)과 충돌한다. API를 study 쪽에서 조합할지, user 쪽에 계약 인터페이스를 둘지 정해야 한다 | §2, [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약) |
 | 11-4 | `GET /api/learning/questions/{id}` 응답 `type`의 값 목록이 없다 (`REVIEW` 외) | §6 |
 | 11-5 | `meetingDate`는 "오늘 이후" — 오늘 포함 여부와 위반 시 오류 코드(`VALIDATION_ERROR`로 볼지)가 없다 | §5 |
 | 11-6 | P1 API 4개(`invite-code`, `members/me` 탈퇴, 지난 모임 목록, 모임 상세)의 요청·응답 본문이 없다 | §3, §5 |

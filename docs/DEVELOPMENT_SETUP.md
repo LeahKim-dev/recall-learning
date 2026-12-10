@@ -242,7 +242,7 @@ Gradle은 따로 설치하지 않습니다. `./gradlew`가 맞는 버전을 받�
 | --- | --- | --- | --- |
 | A. 회원 및 문제집 | `user`, `problemset`, `global`의 공통 예외 | 보안 설정(`SecurityConfig`), 공통 오류 응답·예외, `local` 프로필 `/dev/login`, OAuth·JWT 환경 변수(§5)를 설정에 연결 | 공통 오류 응답, 로그인 사용자 id를 꺼내는 방법, `/dev/login` (B·C의 API 테스트에 필요), 계약 `QuestionReader`·`QuestionWriter`·`ProblemSetWriter` |
 | B. 개인 학습 및 복습 | `learning` | 풀이 기록·복습 상태 도메인 규칙과 단위 테스트(고정 `Clock`) | 계약 `LearningStatReader`·`ReviewScheduleWriter` (C의 meeting이 사용) |
-| C. 스터디 및 모임 | `study`, `meeting`, Flyway 마이그레이션, `global`의 `BaseEntity`·`JpaAuditingConfig` | 첫 마이그레이션과 버전 규칙(§6.5), `BaseEntity`·`JpaAuditingConfig`, 스터디 구성원 확인 계약 | 테이블 마이그레이션과 `BaseEntity`(모든 Entity가 필요), 계약 `StudyAccessReader`(모든 도메인이 사용)와 `OpenRangeReader` 구현(B가 사용) |
+| C. 스터디 및 모임 | `study`, `meeting`, Flyway 마이그레이션, `global`의 `BaseEntity`·`JpaAuditingConfig` | 첫 마이그레이션과 버전 규칙(§6.5), `BaseEntity`·`JpaAuditingConfig`, 스터디 구성원 확인 계약 | 테이블 마이그레이션과 `BaseEntity`(모든 Entity가 필요), 계약 `StudyAccessReader`(모든 도메인이 사용)와 `OpenRangeReader`(B가 사용) |
 
 - 보안 설정이 들어오기 전에도 컨트롤러 테스트는 `spring-security-test`의 `@WithMockUser` 등으로 작성할 수 있습니다.
 - `global`은 공통 예외·`SecurityConfig`·JWT 필터를 A가, `BaseEntity`·`JpaAuditingConfig`를 C가 만듭니다.
