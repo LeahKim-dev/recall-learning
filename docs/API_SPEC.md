@@ -428,7 +428,7 @@ server: {
 - 스터디장만. 모임 범위를 고르는 화면에서 쓴다.
 - `remainingQuestionIds`: 그 문제집에서 아직 어느 모임의 범위에도 들어가지 않은 문제를 **문제집 안 순서**로 준다. 남은 문제 수는 이 배열의 길이다.
 - 범위를 바꾸는 중(PATCH)이면 화면은 지금 모임의 범위에 든 문제를 이 목록과 따로 보여 준다. 지금 모임의 문제는 "이미 들어간 문제"라 이 목록에 나오지 않는다.
-- meeting은 문제집별 문제 목록을 problemset(A)의 계약으로 받는다. 계약 이름과 모양은 도메인 간 계약 확정 때 정한다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
+- meeting은 문제집별 문제 목록을 problemset(A)의 계약 `QuestionReader.questionsOf(problemSetId)`로 받고, 자기 `meeting_question`에 있는 문제를 뺀다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
 
 ### GET /api/studies/{studyId}/meetings/current
 
