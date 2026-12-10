@@ -42,7 +42,7 @@ public abstract class BaseEntity {
 ```
 
 - 방식 1은 모든 Entity가, 방식 2는 모든 JpaEntity가 `BaseEntity`를 상속한다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)). 아래 표의 "주요 필드"에는 공통 필드를 적지 않는다.
-- 연결 엔티티(StudyMember, MeetingProblemSet)도 복합 키 대신 `id`를 쓴다. JPA에서 복합 키는 코드가 길어지고, 고유성은 고유 제약으로 따로 지키면 된다.
+- 연결 엔티티(StudyMember, MeetingQuestion)도 복합 키 대신 `id`를 쓴다. JPA에서 복합 키는 코드가 길어지고, 고유성은 고유 제약으로 따로 지키면 된다.
 - 시각은 한국 시간 `LocalDateTime`으로 저장한다. 서버와 DB 연결의 시간대를 맞춘다 (`spring.jpa.properties.hibernate.jdbc.time_zone=Asia/Seoul`, 컨테이너 `TZ=Asia/Seoul`).
 - **주의: 벌크 UPDATE는 `updatedAt`을 바꾸지 않는다.** `@LastModifiedDate`는 엔티티를 고쳐 저장할 때만 동작한다. 모임 완료의 공동 복습 반영처럼 JPQL `update` 한 번으로 여러 행을 바꾸는 쿼리에는 `updatedAt = :now`를 직접 넣는다.
 - `createdAt`, `updatedAt`은 **기록용 시각**이다. 서비스 규칙에 쓰는 시각(`completedAt`, `gradedAt`, `lastLoginAt`, `nextReviewDate`)은 따로 둔다. `updatedAt`은 아무 필드나 바뀌어도 갱신되므로 "언제 채점했나" 같은 질문에 답할 수 없기 때문이다.
@@ -59,15 +59,15 @@ public abstract class BaseEntity {
 | user | RefreshToken | user, tokenHash(고유), expiresAt | 토큰 원문이 아니라 SHA-256 해시만 저장. 로그아웃하면 삭제. 만료된 행은 로그인할 때 그 사용자 것을 함께 지운다 |
 | study | Study | name, inviteCode(고유) | 스터디장은 `StudyMember.role`로만 둔다 (같은 정보를 두 곳에 두지 않음) |
 | study | StudyMember | study, userId, role(LEADER/MEMBER), status(ACTIVE/LEFT), activeFlag | 1인 1스터디는 activeFlag 고유 제약으로 막는다 (§5) |
-| problemset | ProblemSet | studyId, uploaderId, title, inUse | inUse는 모임 범위에 들어간 적이 있는지. C가 계약으로 켠다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). **[확정]** |
+| problemset | ProblemSet | studyId, uploaderId, title, inUse | inUse는 이 문제집의 문제가 하나라도 모임 범위에 들어갔는지. C가 계약으로 켠다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). **[확정]** |
 | problemset | Question | problemSet, orderNo, content, modelAnswer, criterion | criterion은 **현재** 기준 |
 | meeting | Meeting | studyId, title, meetingDate, status(IN_PROGRESS/COMPLETED), inProgressFlag, completedAt, version | 스터디당 진행 중 모임 하나는 inProgressFlag 고유 제약, 중복 완료는 version으로 막는다 |
-| meeting | MeetingProblemSet | meeting, problemSetId, orderNo | 이것이 "학습 범위" |
+| meeting | MeetingQuestion | meeting, questionId, orderNo | 이것이 "학습 범위". 문제 단위이며, orderNo는 범위 안 순서 |
 | meeting | AgendaItem | meeting, questionId, 확정 당시 통계, conclusion, criterionBefore, criterionAfter | 결론과 기준 변경 기록 |
 | learning | Attempt | userId, questionId, answer, confidence, criterionSnapshot, status(SUBMITTED/GRADED), result, gradedAt, firstFlag, openFlag | **기록**. 쌓기만 한다. 제출 시각 = createdAt |
 | learning | ReviewState | userId, questionId, step, nextReviewDate, lastConfidentWrong, version | **현재 상태**. (userId, questionId) 고유 |
 
-- 같은 패키지 안의 연관(`StudyMember.study`, `Question.problemSet`, `MeetingProblemSet.meeting`, `AgendaItem.meeting`, `RefreshToken.user`)만 `@ManyToOne`이고, 나머지 `~Id` 필드는 Long이다. 방식 2에서는 `@ManyToOne`이 JpaEntity에만 붙는다.
+- 같은 패키지 안의 연관(`StudyMember.study`, `Question.problemSet`, `MeetingQuestion.meeting`, `AgendaItem.meeting`, `RefreshToken.user`)만 `@ManyToOne`이고, 나머지 `~Id` 필드는 Long이다. 방식 2에서는 `@ManyToOne`이 JpaEntity에만 붙는다.
 
 ### 3.2 User와 OAuth
 
@@ -118,8 +118,8 @@ erDiagram
     users ||--o{ problem_set : "올림"
     problem_set ||--|{ question : "포함"
     study ||--o{ meeting : "진행"
-    meeting ||--|{ meeting_problem_set : "학습 범위"
-    problem_set ||--o{ meeting_problem_set : "범위에 쓰임"
+    meeting ||--|{ meeting_question : "학습 범위"
+    question ||--o| meeting_question : "범위에 쓰임"
     meeting ||--o{ agenda_item : "안건"
     question ||--o{ agenda_item : "토론 대상"
     users ||--o{ attempt : "풀이"
@@ -167,7 +167,7 @@ erDiagram
         bigint study_id FK
         bigint uploader_id FK
         varchar title
-        boolean in_use "모임 범위에 쓰인 적 있음"
+        boolean in_use "문제가 하나라도 모임 범위에 들어감"
         datetime created_at
         datetime updated_at
     }
@@ -193,10 +193,10 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
-    meeting_problem_set {
+    meeting_question {
         bigint id PK
         bigint meeting_id FK
-        bigint problem_set_id FK
+        bigint question_id FK
         int order_no
         datetime created_at
         datetime updated_at
@@ -256,8 +256,8 @@ erDiagram
 | study_member | (user_id, active_flag) | **1인 1스터디.** 동시에 두 스터디에 가입 요청이 와도 하나만 성공 → 409 `ALREADY_IN_STUDY` |
 | question | (problem_set_id, order_no) | |
 | meeting | (study_id, in_progress_flag) | **스터디당 진행 중 모임 하나** → 409 `ACTIVE_MEETING_EXISTS` |
-| meeting_problem_set | (meeting_id, problem_set_id) | 같은 범위에 같은 문제집 두 번 |
-| meeting_problem_set | (problem_set_id) | **[미결정 10-8]** "막는다"로 정하면 추가. 이미 쓰인 문제집을 다시 범위로 고름 → 409 `PROBLEM_SET_ALREADY_USED` |
+| meeting_question | (question_id) | **같은 문제는 한 모임의 범위에만.** 같은 범위에 두 번 넣는 것과 두 모임이 동시에 고르는 것을 함께 막는다 → 409 `QUESTION_ALREADY_IN_RANGE` |
+| meeting_question | (meeting_id, order_no) | 범위 안 순서 중복 |
 | agenda_item | (meeting_id, question_id) | 같은 안건 두 번 |
 | attempt | (user_id, question_id, first_flag) | 사람당 첫 풀이 하나 |
 | attempt | (user_id, question_id, open_flag) | 채점 안 한 풀이 하나 |
@@ -284,5 +284,4 @@ erDiagram
 | 항목 | 내용 |
 | --- | --- |
 | 열 길이 | V1에서 정함: `study.name` VARCHAR(50), `invite_code` CHAR(6), `problem_set.title`·`meeting.title` VARCHAR(100), `token_hash` CHAR(64)(SHA-256 16진수), 상태·종류 값 VARCHAR(20), `snapshot_reasons` VARCHAR(100), `snapshot_correct_rate` DECIMAL(5,4). 바꾸려면 새 마이그레이션을 추가한다 |
-| `meeting_problem_set (problem_set_id)` 고유 제약 | **[미결정 10-8]** 결과에 따라 추가 |
 | Entity 방식 | 테이블은 같지만 `@Table`, `@ManyToOne`, `@Version`을 어느 클래스에 붙일지가 달라진다. **[미결정 10-11]** |
