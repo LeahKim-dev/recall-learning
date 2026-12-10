@@ -5,7 +5,7 @@
 
 | 관련 문서 | 내용 |
 | --- | --- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | 패키지 사이에는 id로만 참조, Entity 방식(미결정 10-11) |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 패키지 사이에는 id로만 참조, Entity 방식 |
 | [API_SPEC.md](API_SPEC.md) | 각 열을 쓰는 API와 오류 코드 |
 | [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md) | Flyway, `ddl-auto=validate`, 시간대 설정 |
 
@@ -14,7 +14,7 @@
 - 테이블은 Flyway 마이그레이션으로 만들고, JPA는 `ddl-auto=validate`로 맞는지만 확인한다. DB 마이그레이션 담당: C.
 - 이름은 테이블·열 모두 snake_case.
 - **테이블 이름은 단수형**으로, Entity 이름을 snake_case로 바꾼 것이다 (Spring 기본 규칙과 같아서 `@Table`이 필요 없다).
-- 예외는 `users` 하나다. `user`는 MySQL 키워드라 피한다. 엔티티는 `@Table(name = "users")` (방식 2에서는 `UserJpaEntity`에 붙인다). 다른 테이블을 새로 만들 때도 예약어(`order`, `group` 등)와 겹치면 같은 방법으로 복수형을 쓴다.
+- 예외는 `users` 하나다. `user`는 MySQL 키워드라 피한다. 엔티티는 `@Table(name = "users")`. 다른 테이블을 새로 만들 때도 예약어(`order`, `group` 등)와 겹치면 같은 방법으로 복수형을 쓴다.
 - 외래 키는 DB에 모두 건다. 코드에서는 다른 패키지의 Entity를 id로만 가리키지만([ARCHITECTURE.md §4](ARCHITECTURE.md#4-계층-규칙)), 잘못된 id가 들어가는 것은 DB가 막는다.
 
 ## 2. 공통 필드
@@ -41,7 +41,7 @@ public abstract class BaseEntity {
 // global/config/JpaAuditingConfig에 @EnableJpaAuditing 한 번
 ```
 
-- 방식 1은 모든 Entity가, 방식 2는 모든 JpaEntity가 `BaseEntity`를 상속한다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)). 아래 표의 "주요 필드"에는 공통 필드를 적지 않는다.
+- 모든 Entity가 `BaseEntity`를 상속한다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)). 아래 표의 "주요 필드"에는 공통 필드를 적지 않는다.
 - 연결 엔티티(StudyMember, MeetingQuestion)도 복합 키 대신 `id`를 쓴다. JPA에서 복합 키는 코드가 길어지고, 고유성은 고유 제약으로 따로 지키면 된다.
 - 시각은 한국 시간 `LocalDateTime`으로 저장한다. 서버와 DB 연결의 시간대를 맞춘다 (`spring.jpa.properties.hibernate.jdbc.time_zone=Asia/Seoul`, 컨테이너 `TZ=Asia/Seoul`).
 - **주의: 벌크 UPDATE는 `updatedAt`을 바꾸지 않는다.** `@LastModifiedDate`는 엔티티를 고쳐 저장할 때만 동작한다. 모임 완료의 공동 복습 반영처럼 JPQL `update` 한 번으로 여러 행을 바꾸는 쿼리에는 `updatedAt = :now`를 직접 넣는다.
@@ -50,8 +50,6 @@ public abstract class BaseEntity {
 ## 3. 엔티티
 
 ### 3.1 엔티티 목록
-
-아래 표는 Entity 방식과 관계없이 같다. 방식 2에서는 이 필드가 JpaEntity의 열이 되고, 도메인 객체는 규칙에 필요한 필드만 가진다.
 
 | 패키지 | 엔티티 | 주요 필드 (공통 필드 제외) | 메모 |
 | --- | --- | --- | --- |
@@ -67,7 +65,7 @@ public abstract class BaseEntity {
 | learning | Attempt | userId, questionId, answer, confidence, criterionSnapshot, status(SUBMITTED/GRADED), result, gradedAt, firstFlag, openFlag | **기록**. 쌓기만 한다. 제출 시각 = createdAt |
 | learning | ReviewState | userId, questionId, step, nextReviewDate, lastConfidentWrong, version | **현재 상태**. (userId, questionId) 고유 |
 
-- 같은 패키지 안의 연관(`StudyMember.study`, `Question.problemSet`, `MeetingQuestion.meeting`, `AgendaItem.meeting`, `RefreshToken.user`)만 `@ManyToOne`이고, 나머지 `~Id` 필드는 Long이다. 방식 2에서는 `@ManyToOne`이 JpaEntity에만 붙는다.
+- 같은 패키지 안의 연관(`StudyMember.study`, `Question.problemSet`, `MeetingQuestion.meeting`, `AgendaItem.meeting`, `RefreshToken.user`)만 `@ManyToOne`이고, 나머지 `~Id` 필드는 Long이다.
 
 ### 3.2 User와 OAuth
 
@@ -284,4 +282,3 @@ erDiagram
 | 항목 | 내용 |
 | --- | --- |
 | 열 길이 | V1에서 정함: `study.name` VARCHAR(50), `invite_code` CHAR(6), `problem_set.title`·`meeting.title` VARCHAR(100), `token_hash` CHAR(64)(SHA-256 16진수), 상태·종류 값 VARCHAR(20), `snapshot_reasons` VARCHAR(100), `snapshot_correct_rate` DECIMAL(5,4). 바꾸려면 새 마이그레이션을 추가한다 |
-| Entity 방식 | 테이블은 같지만 `@Table`, `@ManyToOne`, `@Version`을 어느 클래스에 붙일지가 달라진다. **[미결정 10-11]** |
