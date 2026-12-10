@@ -251,10 +251,10 @@ erDiagram
 | refresh_token | (token_hash) | |
 | study | (invite_code) | |
 | study_member | (study_id, user_id) | 같은 스터디에 두 번 가입 |
-| study_member | (user_id, active_flag) | **1인 1스터디.** 동시에 두 스터디에 가입 요청이 와도 하나만 성공 → 409 `ALREADY_IN_STUDY` |
+| study_member | (user_id, active_flag) | **1인 1스터디.** 동시에 두 스터디에 가입 요청이 와도 하나만 성공 → 400 `ALREADY_IN_STUDY` |
 | question | (problem_set_id, order_no) | |
-| meeting | (study_id, in_progress_flag) | **스터디당 진행 중 모임 하나** → 409 `ACTIVE_MEETING_EXISTS` |
-| meeting_question | (question_id) | **같은 문제는 한 모임의 범위에만.** 같은 범위에 두 번 넣는 것과 두 모임이 동시에 고르는 것을 함께 막는다 → 409 `QUESTION_ALREADY_IN_RANGE` |
+| meeting | (study_id, in_progress_flag) | **스터디당 진행 중 모임 하나** → 400 `ACTIVE_MEETING_EXISTS` |
+| meeting_question | (question_id) | **같은 문제는 한 모임의 범위에만.** 같은 범위에 두 번 넣는 것과 두 모임이 동시에 고르는 것을 함께 막는다 → 400 `QUESTION_ALREADY_IN_RANGE` |
 | meeting_question | (meeting_id, order_no) | 범위 안 순서 중복 |
 | agenda_item | (meeting_id, question_id) | 같은 안건 두 번 |
 | attempt | (user_id, question_id, first_flag) | 사람당 첫 풀이 하나 |
