@@ -7,7 +7,7 @@
 -- - ~_flag 열: 조건에 맞는 행만 1, 나머지는 NULL. 고유 제약에서 NULL끼리는 겹치지 않으므로 1인 행만 하나로 제한된다
 -- - 외래 키는 DB에 모두 건다 (ERD.md §1). 삭제 시 연쇄 삭제는 하지 않는다
 -- - 열 길이는 명세에 없는 값을 이 파일에서 정했다 (ERD.md §7)
--- - meeting_problem_set (problem_set_id) 고유 제약은 미결정 10-8이 정해진 뒤 새 마이그레이션으로 추가한다
+-- - 모임 학습 범위는 문제 단위다(meeting_question). 같은 문제는 한 모임의 범위에만 들어간다 (ERD.md §5)
 
 -- ---------------------------------------------------------------------------
 -- user
@@ -121,17 +121,18 @@ CREATE TABLE meeting (
     CONSTRAINT fk_meeting_study FOREIGN KEY (study_id) REFERENCES study (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
-CREATE TABLE meeting_problem_set (
-    id             BIGINT      NOT NULL AUTO_INCREMENT,
-    meeting_id     BIGINT      NOT NULL,
-    problem_set_id BIGINT      NOT NULL,
-    order_no       INT         NOT NULL,
-    created_at     DATETIME(6) NOT NULL,
-    updated_at     DATETIME(6) NOT NULL,
+CREATE TABLE meeting_question (
+    id          BIGINT      NOT NULL AUTO_INCREMENT,
+    meeting_id  BIGINT      NOT NULL,
+    question_id BIGINT      NOT NULL,
+    order_no    INT         NOT NULL COMMENT '범위 안 순서',
+    created_at  DATETIME(6) NOT NULL,
+    updated_at  DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
-    CONSTRAINT uk_meeting_problem_set_meeting_id_problem_set_id UNIQUE (meeting_id, problem_set_id),
-    CONSTRAINT fk_meeting_problem_set_meeting FOREIGN KEY (meeting_id) REFERENCES meeting (id),
-    CONSTRAINT fk_meeting_problem_set_problem_set FOREIGN KEY (problem_set_id) REFERENCES problem_set (id)
+    CONSTRAINT uk_meeting_question_question_id UNIQUE (question_id),
+    CONSTRAINT uk_meeting_question_meeting_id_order_no UNIQUE (meeting_id, order_no),
+    CONSTRAINT fk_meeting_question_meeting FOREIGN KEY (meeting_id) REFERENCES meeting (id),
+    CONSTRAINT fk_meeting_question_question FOREIGN KEY (question_id) REFERENCES question (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE agenda_item (

@@ -38,7 +38,7 @@ class V1InitMigrationTest {
                 "users", "refresh_token",
                 "study", "study_member",
                 "problem_set", "question",
-                "meeting", "meeting_problem_set", "agenda_item",
+                "meeting", "meeting_question", "agenda_item",
                 "attempt", "review_state");
     }
 
@@ -85,6 +85,35 @@ class V1InitMigrationTest {
         insertMeeting(studyId, "IN_PROGRESS", 1);
 
         assertThat(countRows("meeting")).isEqualTo(3);
+    }
+
+    @Test
+    void oneQuestionCanBeInOnlyOneMeetingRange() {
+        long userId = insertUser("seed-1");
+        long questionId = insertQuestion(userId);
+        long studyId = insertStudy("AAAAAA");
+        long firstMeeting = insertMeeting(studyId, "COMPLETED", null);
+        long secondMeeting = insertMeeting(studyId, "IN_PROGRESS", 1);
+        insertMeetingQuestion(firstMeeting, questionId, 1);
+
+        assertThatThrownBy(() -> insertMeetingQuestion(secondMeeting, questionId, 1))
+                .isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    void questionCanBeChosenAgainAfterItsRangeRowIsDeleted() {
+        long userId = insertUser("seed-1");
+        long questionId = insertQuestion(userId);
+        long studyId = insertStudy("AAAAAA");
+        long cancelledMeeting = insertMeeting(studyId, "IN_PROGRESS", 1);
+        insertMeetingQuestion(cancelledMeeting, questionId, 1);
+        jdbcTemplate.update("DELETE FROM meeting_question WHERE meeting_id = ?", cancelledMeeting);
+        jdbcTemplate.update("DELETE FROM meeting WHERE id = ?", cancelledMeeting);
+
+        long newMeeting = insertMeeting(studyId, "IN_PROGRESS", 1);
+        insertMeetingQuestion(newMeeting, questionId, 1);
+
+        assertThat(countRows("meeting_question")).isEqualTo(1);
     }
 
     @Test
@@ -150,11 +179,19 @@ class V1InitMigrationTest {
                 studyId, userId, status, activeFlag);
     }
 
-    private void insertMeeting(long studyId, String status, Integer inProgressFlag) {
+    private long insertMeeting(long studyId, String status, Integer inProgressFlag) {
         jdbcTemplate.update(
                 "INSERT INTO meeting (study_id, title, meeting_date, status, in_progress_flag, created_at, updated_at) "
                         + "VALUES (?, '테스트 모임', CURDATE(), ?, ?, NOW(6), NOW(6))",
                 studyId, status, inProgressFlag);
+        return lastInsertId();
+    }
+
+    private void insertMeetingQuestion(long meetingId, long questionId, int orderNo) {
+        jdbcTemplate.update(
+                "INSERT INTO meeting_question (meeting_id, question_id, order_no, created_at, updated_at) "
+                        + "VALUES (?, ?, ?, NOW(6), NOW(6))",
+                meetingId, questionId, orderNo);
     }
 
     private long insertQuestion(long uploaderId) {
