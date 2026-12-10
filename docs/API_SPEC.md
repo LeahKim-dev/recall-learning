@@ -37,7 +37,7 @@
 
 ### 0.2 토큰
 
-| 토큰 | 담는 곳 **[제안, 미결정 10-10]** | 수명 **[제안, 미결정 10-1]** | 쓰임 |
+| 토큰 | 담는 곳 (10-10) | 수명 (10-1) | 쓰임 |
 | --- | --- | --- | --- |
 | Access Token (JWT) | 응답 본문 → 프론트엔드 **메모리** | 30분 | 모든 API 요청의 `Authorization` 헤더 |
 | Refresh Token | **HttpOnly 쿠키** (`Path=/api/auth`, `SameSite=Lax`, 배포 시 `Secure`) | 14일 | Access Token이 만료되면 새로 받기 |
@@ -54,9 +54,9 @@
 ### 0.3 프론트엔드 연결
 
 - **[확정] DEC-002** React 사용.
-- **[제안, 미결정 10-9]** 아래 연결 방식(Vite 개발 서버 proxy, 배포 시 Nginx).
+- 아래 연결 방식(Vite 개발 서버 proxy, 배포 시 Nginx)을 쓴다 (10-9).
 
-**원칙 [제안]: 브라우저가 보기에 React와 API가 같은 주소에 있게 한다.** 그러면 CORS 설정이 필요 없고, Refresh Token 쿠키도 `SameSite=Lax` 그대로 붙는다.
+**원칙: 브라우저가 보기에 React와 API가 같은 주소에 있게 한다.** 그러면 CORS 설정이 필요 없고, Refresh Token 쿠키도 `SameSite=Lax` 그대로 붙는다.
 
 | 환경 | 브라우저가 여는 주소 | 묶는 방법 [제안] |
 | --- | --- | --- |
@@ -76,8 +76,8 @@ server: {
 ```
 
 - **`/oauth2`, `/login/oauth2`를 proxy에 빼먹으면 로그인이 안 된다.** 로그인 버튼은 `<a href="/oauth2/authorization/google">`처럼 **페이지 이동**으로 연다 (`fetch`로 부르지 않음).
-- 제공자 콘솔에 등록하는 돌아오는 주소는 브라우저가 보는 주소 기준이다: 개발 `http://localhost:5173/login/oauth2/code/{provider}`, 배포 `https://(서비스 주소)/login/oauth2/code/{provider}`. Spring에 `server.forward-headers-strategy=framework`를 켜서 proxy 뒤에서도 이 주소를 올바르게 만들게 한다. **[확인 필요 11-2]** 2장의 "로컬(`http://localhost:8080/...`) 등록"과 포트가 다르다.
-- 로그인 성공 후 Spring은 React의 `/login/success` 같은 화면으로 보낸다 (화면 주소는 [미결정 10-1]). 이 화면이 `POST /api/auth/refresh`를 불러 Access Token을 받는다.
+- 제공자 콘솔에 등록하는 돌아오는 주소는 브라우저가 보는 주소 기준이다: 개발 `http://localhost:5173/login/oauth2/code/{provider}`, 배포 `https://(서비스 주소)/login/oauth2/code/{provider}`. Spring에 `server.forward-headers-strategy=framework`를 켜서 proxy 뒤에서도 이 주소를 올바르게 만들게 한다.
+- 로그인 성공 후 Spring은 React의 `/login/success` 화면으로 보낸다 (10-1). 이 화면이 `POST /api/auth/refresh`를 불러 Access Token을 받는다.
 - **공통 API 호출 모듈** (axios 인스턴스 하나):
   - Access Token을 메모리(React 상태 또는 모듈 변수)에 두고 요청마다 `Authorization` 헤더를 붙인다.
   - 응답이 401 `TOKEN_EXPIRED`이면 `/api/auth/refresh`를 부르고 원래 요청을 **한 번만** 다시 보낸다. 여러 요청이 동시에 만료되면 갱신 요청은 하나만 보내고 나머지는 기다리게 한다.
@@ -186,7 +186,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 - **⑤에서 Access Token을 주소(`?token=...`)에 붙이지 않는 이유:** 주소는 브라우저 기록, 서버 로그, 다른 사이트로 넘어가는 Referer에 남는다. 쿠키로 Refresh Token만 넘기고, 화면이 ⑥에서 본문으로 Access Token을 받으면 토큰이 주소에 드러나지 않는다.
 - **OAuth 진행 중의 상태 저장:** Spring Security는 ①~③ 사이의 `state` 값을 기본적으로 세션에 저장한다. 서버를 세션 없이(STATELESS) 운영하므로, 이 값은 **쿠키에 저장하는 `AuthorizationRequestRepository`** 를 직접 구현해 바꾼다.
 - `{provider}`: **[확정] DEC-003** `google`, `naver`, `kakao`. 화면에는 로그인 버튼 세 개를 둔다.
-- **우선순위 [제안, 미결정 10-2]:** P0는 Google + `/dev/login`, Naver와 Kakao는 P1. 주소가 `{provider}` 하나로 같아서 API 개수는 바뀌지 않고, 설정과 변환 클래스만 나중에 더한다. 개발 기간이 8일이라 제공자 콘솔 설정과 배포 주소 등록을 세 번 할 여유가 부족하다.
+- **우선순위 (10-2):** P0는 Google + `/dev/login`, Naver와 Kakao는 P1. 주소가 `{provider}` 하나로 같아서 API 개수는 바뀌지 않고, 설정과 변환 클래스만 나중에 더한다. 개발 기간이 8일이라 제공자 콘솔 설정과 배포 주소 등록을 세 번 할 여유가 부족하다.
 
 | 제공자 | Spring 설정 | 돌아오는 주소 (제공자 콘솔에 등록) | 사용자 번호 위치 | 주의 |
 | --- | --- | --- | --- | --- |
@@ -194,7 +194,8 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 | Naver | **직접 등록** (`authorization-uri`, `token-uri`, `user-info-uri`, `user-name-attribute: response`) | `/login/oauth2/code/naver` | `response.id` (한 단계 안쪽) | 앱이 "개발 중" 상태면 콘솔에 등록한 사용자만 로그인할 수 있다. 다른 교육생을 초대하려면 테스터로 미리 등록하거나 검수를 받아야 한다 (기획서 14.2 실제 스터디 검증과 관련) |
 | Kakao | **직접 등록** (위와 같음, `user-name-attribute: id`, `client-authentication-method: client_secret_post`) | `/login/oauth2/code/kakao` | `id` (숫자) | 이메일은 동의 항목 설정에 따라 받지 못할 수 있다 |
 
-- 돌아오는 주소는 **로컬(`http://localhost:8080/...`)과 배포 주소를 둘 다** 각 제공자 콘솔에 등록한다. 배포 직전에 가장 많이 막히는 부분이다. **[확인 필요 11-2]** 0.3은 개발 주소를 `http://localhost:5173/...`로 적었다.
+- 돌아오는 주소는 **개발(`http://localhost:5173/...`)과 배포 주소를 둘 다** 각 제공자 콘솔에 등록한다. 개발 주소는 Vite proxy를 거쳐 브라우저가 보는 5173 기준이다 ([§0.3](#03-프론트엔드-연결)). 배포 직전에 가장 많이 막히는 부분이다.
+- 제공자 콘솔 앱 등록(돌아오는 주소, Naver 테스터, Kakao 동의 항목)과 `client-secret` 관리는 회원·인증 담당(A)이 한다 (10-2). 값은 저장소에 올리지 않고 각자 `.env`로 받는다. 공유 방법은 아직 정하지 않았다.
 - 세 제공자의 `client-id`, `client-secret`은 모두 환경 변수로 받고 저장소에 올리지 않는다.
 - 구현 순서 [제안]: Google(설정이 가장 짧음)로 전체 흐름(⑤~⑦, JWT)을 먼저 완성하고, Kakao와 Naver는 설정과 변환 클래스만 추가한다.
 - 닉네임은 제공자 프로필의 이름으로 채운다. 스터디 구성원 목록에 보이므로 P1에서 바꿀 수 있게 한다.
@@ -239,7 +240,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - 스터디가 없으면 `"study": null`. 화면은 이 값으로 "스터디 만들기/가입" 화면을 보여 준다.
-- **[확인 필요 11-3]** `study` 정보는 study 도메인에 있으므로 user가 study를 불러야 하는데, 의존 방향(user ◀ study)에서 user는 study를 부를 수 없다.
+- `study`는 user의 application이 study의 `StudyAccessReader.currentMembership(userId)`를 불러 채운다. 읽기 계약은 방향 제한이 없다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
 
 ### PATCH /api/users/me (P1)
 
@@ -329,7 +330,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - 화면에서 JSON 파일을 읽어 본문으로 보낸다 (파일 업로드 방식은 쓰지 않음).
-- 검증: JSON 형식, 필수 항목(`title`, `question`, `answer`, `criterion`), 빈 값, 문제 수 1~200개, 요청 크기 1MB 이하. 숫자는 **[제안, 미결정 10-3]**.
+- 검증: JSON 형식, 필수 항목(`title`, `question`, `answer`, `criterion`), 빈 값, 문제 수 1~200개, 요청 크기 1MB 이하 (10-3).
 
 ```json
 // 400 INVALID_PROBLEM_SET
@@ -361,7 +362,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - `inUse`: 이 문제집의 문제가 하나라도 모임의 학습 범위에 들어갔는지 (`problem_set.in_use`). true면 삭제할 수 없다.
-- `in_use`는 A(problemset)가 스스로 계산하지 않는다. 모임 범위 정보는 C(meeting)에 있고 problemset은 meeting을 부를 수 없으므로([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)), **meeting이 모임 범위를 정할 때 problemset의 계약 `ProblemSetWriter.markInUse`를 불러 켜 둔다.** problemset은 자기 열만 본다. **[확정]** 정본(명세 최신본)의 설계
+- `in_use`는 A(problemset)가 스스로 계산하지 않는다. 어느 문제가 어느 범위에 들었는지는 C(meeting)의 `meeting_question`에만 있으므로, problemset이 목록을 보여 줄 때마다 meeting을 부르지 않도록 **meeting이 모임 범위를 정할 때 problemset의 계약 `ProblemSetWriter.markInUse`를 불러 켜 둔다.** problemset은 자기 열만 본다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)). **[확정]** 정본(명세 최신본)의 설계
 
 ### GET /api/problem-sets/{setId}
 
@@ -743,20 +744,14 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 원본 명세의 미결정 목록입니다(다음 회의 12/11). 이 문서에서 임의로 확정하지 않습니다. 결정되면 관련 문서 본문에 반영하고 이 표에서 뺍니다.
 
-결정되어 반영한 항목: 10-8 모임 범위는 문제 단위이고 문제집은 다시 고를 수 있으며 같은 문제만 두 범위에 못 들어감 ([§5](#5-모임과-학습-범위-기획서-64-68)), 10-12 base package `com.recall` ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)), 10-13 파일명 규칙 ([CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)), 10-14 문제집 보관 관계는 A가 `problem_set.study_id`로 관리 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
+결정되어 반영한 항목: 10-1 토큰 수명은 Access 30분·Refresh 14일, 로그인 성공 화면은 `/login/success` ([§0.2](#02-토큰), [§0.3](#03-프론트엔드-연결)), 10-9 개발은 Vite proxy·배포는 Nginx로 한 주소 ([§0.3](#03-프론트엔드-연결)), 10-10 Access Token은 프론트엔드 메모리·Refresh Token은 HttpOnly 쿠키 ([§0.2](#02-토큰)), 10-3 문제집 업로드 제한은 명세 제안(문제 1~200개, 1MB 이하) 그대로 ([§4](#4-문제집-보관함-기획서-63)), 10-8 모임 범위는 문제 단위이고 문제집은 다시 고를 수 있으며 같은 문제만 두 범위에 못 들어감 ([§5](#5-모임과-학습-범위-기획서-64-68)), 10-12 base package `com.recall` ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)), 10-2 소셜 로그인은 P0 Google + `/dev/login`, Naver·Kakao는 P1이고 제공자 콘솔 앱 등록은 A ([§2](#2-회원-oauth-로그인)), 10-11 Entity는 합쳐 쓰기 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)), 10-13 파일명 규칙 ([CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)), 10-14 문제집 보관 관계는 A가 `problem_set.study_id`로 관리 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
 
 | 번호 | 정할 것 | 명세의 제안 | 상태 |
 | --- | --- | --- | --- |
-| 10-1 | 토큰 수명, 로그인 성공 후 React에서 받을 화면 주소 | Access 30분, Refresh 14일 / `/login/success` 같은 화면 | 미결정 |
-| 10-2 | 소셜 로그인 범위, 개발자 콘솔 앱을 누가 만들지 (돌아오는 주소 등록, Naver 테스터 등록, Kakao 동의 항목 포함) | P0는 Google + `/dev/login`, Naver·Kakao는 P1 | 미결정 |
-| 10-3 | 문제집 업로드 제한값 (문제 수, 크기) | 문제 1~200개, 1MB 이하 | 미결정 |
 | 10-4 | 올린 사람에게 보관함에서 정답을 보여 줄지 | 없음 | 미결정 |
 | 10-5 | 공통 취약 문제의 정답률 기준값 | 0.5 이하 | 미결정 |
 | 10-6 | 첫 답변 목록에 내 답 표시(`mine`) 여부 | 없음 | 미결정 |
 | 10-7 | 모임 완료 시 안건마다 결과가 꼭 있어야 하는지. 기획서에는 "안건 없이 완료 불가" 조건이 없으므로, 정해지면 기획서 6.13에도 반영 | 결과는 선택, 안건은 필수 | 미결정 |
-| 10-9 | React와 API를 잇는 방식. 다른 주소로 띄우면 CORS 설정과 쿠키 설정이 달라진다 (0.2) | 개발은 Vite proxy, 배포는 Nginx로 한 주소에 묶음 | 미결정 |
-| 10-10 | 토큰을 담는 곳 | Access Token은 프론트엔드 메모리, Refresh Token은 HttpOnly 쿠키 | 미결정 |
-| 10-11 | Entity 방식 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)). 개발 착수(12/11) 전에 정해야 첫 Entity 코드를 쓸 수 있다 | 두 방식을 모두 적어 둠 | 미결정 |
 
 ## 11. 문서 정리 중 발견한 확인 사항
 
@@ -764,8 +759,6 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 | 번호 | 내용 | 관련 위치 |
 | --- | --- | --- |
-| 11-2 | 로컬 OAuth 돌아오는 주소: 0.3은 `http://localhost:5173/...`(proxy 기준), 2장은 `http://localhost:8080/...` 등록을 안내한다. 10-9 결정과 함께 하나로 정한다 | §0.3, §2 |
-| 11-3 | `GET /api/users/me`의 `study` 정보를 만들려면 user가 study를 불러야 하는데, 의존 방향(user ◀ study)과 충돌한다. API를 study 쪽에서 조합할지, user 쪽에 계약 인터페이스를 둘지 정해야 한다 | §2, [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약) |
 | 11-4 | `GET /api/learning/questions/{id}` 응답 `type`의 값 목록이 없다 (`REVIEW` 외) | §6 |
 | 11-5 | `meetingDate`는 "오늘 이후" — 오늘 포함 여부와 위반 시 오류 코드(`VALIDATION_ERROR`로 볼지)가 없다 | §5 |
 | 11-6 | P1 API 4개(`invite-code`, `members/me` 탈퇴, 지난 모임 목록, 모임 상세)의 요청·응답 본문이 없다 | §3, §5 |

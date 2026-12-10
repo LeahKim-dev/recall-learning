@@ -11,8 +11,7 @@ Java 코드의 파일명 규칙과 도메인별 파일 구성을 정합니다.
 
 | 항목 | 상태 |
 | --- | --- |
-| Entity 방식에 따른 infrastructure 파일 (§3의 "방식 2만" 행) | **[미결정 10-11]** [ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11) |
-| 도메인별 파일 목록 (§5) | **[제안]** Entity 방식이 정해지면 확정한다 |
+| 도메인별 파일 목록 (§5) | **[제안]** 담당자가 구현하면서 바꿀 수 있다 |
 | Request·Response를 `record`로 만들기 (§2) | **[제안]** |
 | 코드 포매터, 정적 분석 도구, import 순서 | 정하지 않음. 필요하면 Issue로 제안 |
 
@@ -40,13 +39,10 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 도메인 서비스 | domain | 하는 일을 나타내는 명사 | `ReviewIntervalPolicy`, `DailyQuotaCalculator` |
 | Repository 인터페이스 | domain | `{Entity}Repository` | `AttemptRepository` |
 | Spring Data 인터페이스 | infrastructure | `{Entity}JpaRepository` | `AttemptJpaRepository` |
-| JPA Entity (방식 2만) | infrastructure | `{Entity}JpaEntity` | `AttemptJpaEntity` |
-| Mapper (방식 2만) | infrastructure | `{Entity}Mapper` | `AttemptMapper` |
-| Repository 구현 클래스 (방식 2만) | infrastructure | `{Entity}RepositoryImpl` | `AttemptRepositoryImpl` |
 | 오류 코드 | domain | `{도메인}ErrorCode` (global의 `ErrorCode` 인터페이스 구현) | `StudyErrorCode` |
 | 테스트 | test | 대상 클래스명 + `Test` | `AttemptServiceTest` |
 
-- "방식 2만" 행은 Entity 방식이 방식 2로 정해질 때만 쓴다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11), 미결정 10-11).
+- Entity는 JPA 어노테이션을 바로 붙이는 합쳐 쓰기라 `JpaEntity`, `Mapper`, `RepositoryImpl` 클래스는 만들지 않는다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)).
 
 ## 4. DTO와 오류 코드
 
@@ -56,16 +52,14 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 
 ## 5. 도메인별 파일 [제안]
 
-`com.recall` 아래 경로. 파일명은 §3을 따른 제안이며, 담당자가 구현하면서 바꿀 수 있다. Entity 방식(미결정 10-11)이 정해지면 이 목록을 확정한다.
+`com.recall` 아래 경로. 파일명은 §3을 따른 제안이며, 담당자가 구현하면서 바꿀 수 있다.
 
-아래 표의 infrastructure 칸은 **방식 1** 기준이다. **방식 2**로 정하면 domain의 Entity마다 infrastructure에 `{Entity}JpaEntity`, `{Entity}Mapper`, `{Entity}RepositoryImpl`이 더해진다 (예: study는 `StudyJpaEntity`, `StudyMapper`, `StudyRepositoryImpl`, `StudyMemberJpaEntity`, `StudyMemberMapper`, `StudyMemberRepositoryImpl`). domain의 Entity 이름과 나머지 계층은 같다.
-
-### global (공통 예외: A, 나머지: 담당 합의)
+### global (공통 예외·`SecurityConfig`·JWT 필터: A, `BaseEntity`·`JpaAuditingConfig`: C)
 
 | 위치 | 파일 |
 | --- | --- |
 | `global/config` | `SecurityConfig`, `JpaAuditingConfig`, `ClockConfig`(`Clock` 빈) |
-| `global/entity` | `BaseEntity` ([ERD.md §2](ERD.md#2-공통-필드). 방식 1은 Entity가, 방식 2는 JpaEntity가 상속) |
+| `global/entity` | `BaseEntity` ([ERD.md §2](ERD.md#2-공통-필드). 모든 Entity가 상속) |
 | `global/error` | `ErrorCode`(인터페이스), `BusinessException`, `ErrorResponse`, `GlobalExceptionHandler` |
 
 ### user (A)
@@ -85,7 +79,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 계층 | 파일 |
 | --- | --- |
 | presentation | `StudyController` (`/api/studies`, `/join`, `/{studyId}`, `/invite-code`, `/members/me`) |
-| application | `StudyService`, `StudyAccessReader`(계약: 구성원·스터디장 확인, 활동 중인 구성원 목록) |
+| application | `StudyService`, `StudyAccessReader`(계약: 구성원·스터디장 확인, 소속 정보, 활동 중인 구성원 목록) |
 | application/dto | `CreateStudyRequest`, `JoinStudyRequest`, `StudyResponse`, `StudyDetailResponse`, `MemberResponse`, `MembershipInfo` |
 | domain | `Study`, `StudyMember`, `StudyRole`, `MemberStatus`, `InviteCodeGenerator`, `StudyRepository`, `StudyMemberRepository`, `StudyErrorCode` |
 | infrastructure | `StudyJpaRepository`, `StudyMemberJpaRepository` |
@@ -105,8 +99,8 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 계층 | 파일 |
 | --- | --- |
 | presentation | `LearningController` (`/api/learning/today`, `/questions/{id}`, `/questions/{id}/attempts`, `/questions/{id}/first-answers`), `AttemptController` (`/api/attempts/{id}`, `/grade`) |
-| application | `TodayLearningService`, `AttemptService`(제출, 조회, 채점), `FirstAnswerService`, `OpenRangeReader`(인터페이스, 구현은 meeting), `LearningStatReader`(계약: 첫 풀이 통계, 구성원별 완료 수), `ReviewScheduleWriter`(계약: 공동 복습 반영) |
-| application/dto | `TodayLearningResponse`, `QuestionToSolveResponse`, `SubmitAttemptRequest`, `SubmitAttemptResponse`, `AttemptResponse`, `GradeRequest`, `GradeResponse`, `FirstAnswersResponse`, `CurrentRangeInfo`, `FirstAttemptStatInfo` |
+| application | `TodayLearningService`, `AttemptService`(제출, 조회, 채점), `FirstAnswerService`, `LearningStatReader`(계약: 첫 풀이 통계, 구성원별 완료 수), `ReviewScheduleWriter`(계약: 공동 복습 반영) |
+| application/dto | `TodayLearningResponse`, `QuestionToSolveResponse`, `SubmitAttemptRequest`, `SubmitAttemptResponse`, `AttemptResponse`, `GradeRequest`, `GradeResponse`, `FirstAnswersResponse`, `FirstAttemptStatInfo` |
 | domain | `Attempt`, `ReviewState`, `Confidence`, `AttemptStatus`, `GradeResult`, `ReviewIntervalPolicy`(3·7·14·30·60일), `DailyQuotaCalculator`(권장량), `AttemptRepository`, `ReviewStateRepository`, `LearningErrorCode` |
 | infrastructure | `AttemptJpaRepository`, `ReviewStateJpaRepository` |
 
@@ -115,8 +109,8 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 계층 | 파일 |
 | --- | --- |
 | presentation | `MeetingController` (모임, 범위, 진행 현황, 완료), `DiscussionController` (문제별 통계, 토론 후보, 안건, 토론 결과) |
-| application | `MeetingService`(만들기, 현재 모임, 변경, 진행 현황, 완료), `CandidateService`(통계, 후보), `AgendaService`(안건 확정·조회, 토론 결과), `MeetingOpenRangeReader`(learning의 `OpenRangeReader` 구현) |
-| application/dto | `CreateMeetingRequest`, `UpdateMeetingRequest`, `MeetingResponse`, `ProgressResponse`, `QuestionStatResponse`, `CandidateResponse`, `ConfirmAgendaRequest`, `AgendaItemResponse`, `SaveAgendaResultRequest`, `AgendaResultResponse`, `CompleteMeetingResponse` |
+| application | `MeetingService`(만들기, 현재 모임, 변경, 진행 현황, 완료), `CandidateService`(통계, 후보), `AgendaService`(안건 확정·조회, 토론 결과), `OpenRangeReader`(계약: 열린 범위 제공, learning이 부름) |
+| application/dto | `CreateMeetingRequest`, `UpdateMeetingRequest`, `MeetingResponse`, `ProgressResponse`, `QuestionStatResponse`, `CandidateResponse`, `ConfirmAgendaRequest`, `AgendaItemResponse`, `SaveAgendaResultRequest`, `AgendaResultResponse`, `CompleteMeetingResponse`, `CurrentRangeInfo`, `PreviousRangeQuestionInfo` |
 | domain | `Meeting`, `MeetingQuestion`, `AgendaItem`, `MeetingStatus`, `CandidateReason`, `CandidatePolicy`(후보 조건과 정렬), `MeetingRepository`, `MeetingQuestionRepository`, `AgendaItemRepository`, `MeetingErrorCode` |
 | infrastructure | `MeetingJpaRepository`, `MeetingQuestionJpaRepository`, `AgendaItemJpaRepository` |
 

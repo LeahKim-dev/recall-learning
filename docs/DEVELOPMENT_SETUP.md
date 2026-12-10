@@ -26,7 +26,7 @@
 | 테스트 | JUnit, Mockito, Testcontainers | Testcontainers는 MySQL 8.4 (§6.4) |
 | API 문서화 | (비어 있음) | 미정. 후보: SpringDoc OpenAPI, Spring REST Docs |
 | 성능 테스트 | k6 | |
-| 배포 | Docker Compose | nginx, app, mysql 세 컨테이너 **[제안, 미결정 10-9]** |
+| 배포 | Docker Compose | nginx, app, mysql 세 컨테이너 (10-9) |
 | CI/CD | GitHub Actions | CI는 §7. 배포(CD)는 아직 없음 |
 | 클라우드 | 단일 VM 기반 배포 | |
 | 프론트엔드 | React, TypeScript | React는 **[확정] DEC-002**. 아직 `frontend/` 없음 |
@@ -43,8 +43,8 @@
 | `local` 프로필에서만 `/dev/login` | **[확정]** API 명세 2장. `local` 프로필은 만들었고, 기능은 회원 담당(A)이 구현 |
 | 버전, 빌드 도구, 그룹·아티팩트, 포트, 디렉터리 구조, 의존성, 환경 변수 이름 (§3~§5) | **[초기 설정안]** 적용함 |
 | base package `com.recall` | 정함 ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)). 적용함 |
-| Entity 방식 (domain Entity와 JPA Entity 분리 여부) | **[미결정 10-11]** 첫 Entity 작성 전에 정해야 함 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식-미결정-10-11)) |
-| 프론트엔드 연결 방식 (Vite proxy, Nginx) | **[제안, 미결정 10-9]** |
+| Entity 방식 | 정함: 합쳐 쓰기 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)) |
+| 프론트엔드 연결 방식 (Vite proxy, Nginx) | 정함 (10-9, [API_SPEC.md §0.3](API_SPEC.md#03-프론트엔드-연결)) |
 | API 문서화 도구, JWT 라이브러리 | 미정 |
 
 ## 3. 초기 설정안
@@ -99,7 +99,7 @@ recall-learning/
 ├─ src/main/resources/
 │   ├─ application.yml                      공통 설정 (비밀값 없음, 환경 변수로 받음)
 │   ├─ application-local.yml                local 프로필: .env를 읽음
-│   └─ db/migration/                        Flyway 마이그레이션 (아직 없음)
+│   └─ db/migration/                        Flyway 마이그레이션 (V1__init.sql, §6.5)
 ├─ src/test/java/com/recall/
 │   ├─ TestcontainersConfiguration.java     테스트용 MySQL 8.4 컨테이너
 │   ├─ RecallLearningApplicationTests.java  환경 확인 테스트
@@ -126,13 +126,13 @@ recall-learning/
 | `MYSQL_ROOT_PASSWORD` | 로컬 MySQL root 비밀번호 | `compose.yaml` |
 | `JWT_SECRET` | HS256 서명 키 (API 명세 0.2) | 아직 없음 (회원·인증 구현 때) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth (API 명세 2장) | 아직 없음 |
-| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | Naver OAuth (우선순위 미결정 10-2) | 아직 없음 |
-| `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth (우선순위 미결정 10-2) | 아직 없음 |
+| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | Naver OAuth (P1, 10-2) | 아직 없음 |
+| `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth (P1, 10-2) | 아직 없음 |
 
 - **`.env`를 읽는 방법:** Docker Compose는 같은 폴더의 `.env`를 자동으로 읽습니다. 애플리케이션은 `local` 프로필일 때 `application-local.yml`의 `spring.config.import: optional:file:.env[.properties]`로 읽습니다. 실행 위치(작업 디렉터리)가 프로젝트 루트여야 합니다.
 - **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다.
-- 토큰 수명(Access 30분, Refresh 14일)은 미결정 10-1이다. 정해지면 설정값으로 둔다.
-- 각 OAuth 제공자 콘솔에 돌아오는 주소를 등록해야 한다. 로컬 주소의 포트(8080 / 5173)는 [확인 필요 11-2](API_SPEC.md#11-문서-정리-중-발견한-확인-사항)이다.
+- 토큰 수명은 Access 30분, Refresh 14일이다 (10-1). 설정값으로 둔다.
+- 각 OAuth 제공자 콘솔에 돌아오는 주소를 등록해야 한다. 로컬 주소는 Vite proxy 기준 `http://localhost:5173/login/oauth2/code/{provider}`이고, 콘솔 앱 등록과 값 관리는 A가 한다 ([API_SPEC.md §2](API_SPEC.md#2-회원-oauth-로그인)).
 
 ## 6. 실행 방법
 
@@ -183,9 +183,16 @@ docker compose down -v          # 중지하고 데이터까지 삭제 (DB를 처
 ### 6.5 Flyway 마이그레이션
 
 - 위치: `src/main/resources/db/migration/`. 파일 이름은 Flyway 규칙 `V<버전>__<설명>.sql` (밑줄 두 개)을 따릅니다.
-- 마이그레이션 담당은 C입니다 ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)). 세 명이 동시에 파일을 추가할 때 버전 번호가 겹치지 않게 하는 규칙은 C가 첫 마이그레이션 PR에서 정합니다.
+- 마이그레이션 담당은 C입니다 ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)).
+- `V1__init.sql`: [ERD.md](ERD.md)의 테이블 11개(열, 외래 키, 고유 제약, 조회용 인덱스)를 만드는 첫 마이그레이션입니다.
+- **V1 이후 파일의 버전 번호는 날짜 + 그날의 순번으로 씁니다.** 세 명이 동시에 파일을 추가해도 번호가 겹치지 않게 하기 위해서입니다.
+  - 형식: `V{yyyyMMdd}_{순번}__{설명}.sql` (한국 시간 날짜, 순번은 그날 1부터, 설명은 영어 소문자와 `_`)
+  - 예: `V20261213_1__add_problem_set_tag.sql`, 같은 날 두 번째 파일은 `V20261213_2__...`
+  - Flyway는 `20261213_1`을 버전 `20261213.1`로 읽으므로 V1 다음에, 날짜와 순번 순서대로 실행됩니다.
+  - 같은 날 같은 순번이 겹치면 **늦게 병합하는 쪽이 병합 전에** 순번을 올립니다.
+  - PR을 오래 열어 두는 사이 더 늦은 번호의 파일이 먼저 `main`에 병합되면, 내 파일이 그보다 이른 번호가 되어 Flyway가 실행을 거부합니다(`outOfOrder` 기본값 false). 이때도 병합 전에 내 파일의 번호를 병합하는 날짜와 순번으로 바꿉니다.
 - 이미 `main`에 병합된 마이그레이션 파일은 고치지 않고 새 버전 파일을 추가합니다.
-- `ddl-auto=validate`이므로 Entity와 테이블이 맞지 않으면 애플리케이션과 테스트가 시작되지 않습니다. Entity를 추가하는 PR에 해당 테이블의 마이그레이션이 함께 있어야 합니다.
+- `ddl-auto=validate`이므로 Entity와 테이블이 맞지 않으면 애플리케이션과 테스트가 시작되지 않습니다. V1에 없는 테이블·열이 필요하면 그 Entity를 바꾸는 PR에 새 마이그레이션 파일을 함께 넣습니다.
 
 ## 7. CI
 
@@ -224,8 +231,8 @@ Gradle은 따로 설치하지 않습니다. `./gradlew`가 맞는 버전을 받�
 
 첫 Entity·API 코드를 쓰기 전에 아래가 정해져야 합니다 ([API_SPEC.md §10](API_SPEC.md#10-정할-것)).
 
-- **[미결정 10-11]** Entity 방식: 정해지기 전에는 Entity 클래스를 만들지 않는다.
-- 공통 오류 응답과 `BaseEntity`, 보안 설정의 담당과 일정 (아래 표).
+- Entity 방식은 합쳐 쓰기로 정했다. Entity 규칙 4개를 지킨다 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)).
+- 공통 오류 응답과 `BaseEntity`, 보안 설정의 담당: 공통 오류 응답·보안 설정은 A, `BaseEntity`·`JpaAuditingConfig`는 C ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)).
 
 ### 8.4 역할별 시작점
 
@@ -235,7 +242,7 @@ Gradle은 따로 설치하지 않습니다. `./gradlew`가 맞는 버전을 받�
 | --- | --- | --- | --- |
 | A. 회원 및 문제집 | `user`, `problemset`, `global`의 공통 예외 | 보안 설정(`SecurityConfig`), 공통 오류 응답·예외, `local` 프로필 `/dev/login`, OAuth·JWT 환경 변수(§5)를 설정에 연결 | 공통 오류 응답, 로그인 사용자 id를 꺼내는 방법, `/dev/login` (B·C의 API 테스트에 필요), 계약 `QuestionReader`·`QuestionWriter`·`ProblemSetWriter` |
 | B. 개인 학습 및 복습 | `learning` | 풀이 기록·복습 상태 도메인 규칙과 단위 테스트(고정 `Clock`) | 계약 `LearningStatReader`·`ReviewScheduleWriter` (C의 meeting이 사용) |
-| C. 스터디 및 모임 | `study`, `meeting`, Flyway 마이그레이션 | 첫 마이그레이션과 버전 규칙(§6.5), 스터디 구성원 확인 계약 | 테이블 마이그레이션(모든 Entity가 필요), 계약 `StudyAccessReader`(모든 도메인이 사용)와 `OpenRangeReader` 구현(B가 사용) |
+| C. 스터디 및 모임 | `study`, `meeting`, Flyway 마이그레이션, `global`의 `BaseEntity`·`JpaAuditingConfig` | 첫 마이그레이션과 버전 규칙(§6.5), `BaseEntity`·`JpaAuditingConfig`, 스터디 구성원 확인 계약 | 테이블 마이그레이션과 `BaseEntity`(모든 Entity가 필요), 계약 `StudyAccessReader`(모든 도메인이 사용)와 `OpenRangeReader`(B가 사용) |
 
 - 보안 설정이 들어오기 전에도 컨트롤러 테스트는 `spring-security-test`의 `@WithMockUser` 등으로 작성할 수 있습니다.
-- `global`의 공통 예외를 제외한 나머지(`BaseEntity`, `JpaAuditingConfig` 등)의 담당은 아직 정하지 않았습니다 (API 명세 8.3).
+- `global`은 공통 예외·`SecurityConfig`·JWT 필터를 A가, `BaseEntity`·`JpaAuditingConfig`를 C가 만듭니다.
