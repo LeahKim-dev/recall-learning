@@ -96,6 +96,7 @@ recall-learning/
 │   ├─ global/config/ClockConfig.java       Asia/Seoul Clock 빈
 │   ├─ global/config/JpaAuditingConfig.java JPA Auditing (Clock으로 시각 생성)
 │   ├─ global/entity/BaseEntity.java        공통 필드 id, createdAt, updatedAt (ERD.md §2)
+│   ├─ global/error/                        공통 오류 응답과 예외 처리 (ErrorCode, GlobalErrorCode, BusinessException, ErrorResponse, GlobalExceptionHandler)
 │   └─ user, problemset, study, learning, meeting/
 │       └─ presentation, application, domain, infrastructure/   (ARCHITECTURE.md §2)
 ├─ src/main/resources/
@@ -107,7 +108,8 @@ recall-learning/
 │   ├─ RecallLearningApplicationTests.java  환경 확인 테스트
 │   ├─ TestRecallLearningApplication.java   Testcontainers MySQL로 앱 실행 (bootTestRun)
 │   ├─ V1InitMigrationTest.java             V1 마이그레이션 검증
-│   └─ global/config/JpaAuditingConfigTest.java
+│   ├─ global/config/JpaAuditingConfigTest.java
+│   └─ global/error/GlobalExceptionHandlerTest.java
 ├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
 ├─ .github/workflows/pr-automation.yml      PR 영역 라벨·담당자 자동 지정
 ├─ scripts/setup-labels.sh                  라벨 정의 (CONVENTIONS.md §5)
