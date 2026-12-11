@@ -45,7 +45,8 @@
 | base package `com.recall` | 정함 ([ARCHITECTURE.md §2](ARCHITECTURE.md#2-패키지-구조)). 적용함 |
 | Entity 방식 | 정함: 합쳐 쓰기 ([ARCHITECTURE.md §5](ARCHITECTURE.md#5-entity-방식)) |
 | 프론트엔드 연결 방식 (Vite proxy, Nginx) | 정함 (10-9, [API_SPEC.md §0.3](API_SPEC.md#03-프론트엔드-연결)) |
-| API 문서화 도구, JWT 라이브러리 | 미정 |
+| JWT 라이브러리 | **[초기 설정안]** JJWT 0.13.0 (#41에서 제안, 팀 확인 전). 적용함 |
+| API 문서화 도구 | 미정 |
 
 ## 3. 초기 설정안
 
@@ -74,12 +75,13 @@
 | `spring-boot-starter-webmvc` | REST API (Spring Boot 4의 Spring Web) |
 | `spring-boot-starter-validation` | `@Valid` 요청 검증 |
 | `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-client` | 소셜 로그인, JWT 필터 기반 |
+| `jjwt-api`, `jjwt-impl`, `jjwt-gson` (0.13.0) | Access Token(JWT) 발급·검증. JSON 처리는 Jackson 2를 추가로 들이지 않으려고 Gson 모듈을 쓴다(Spring Boot 4는 Jackson 3) |
 | `spring-boot-starter-data-jpa`, `mysql-connector-j` | ORM, DB |
 | `spring-boot-starter-flyway`, `flyway-mysql` | 마이그레이션 (MySQL용 Flyway 모듈 포함) |
 | Lombok | 의존성은 들어 있지만 지금 코드에서 쓰는 곳은 없다(`BaseEntity`는 getter를 직접 쓴다). **쓸지는 정하지 않았다** |
 | 테스트: 위 starter별 `-test` starter, `spring-boot-testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-mysql` | 계층별 테스트, MySQL 통합 테스트 |
 
-정하지 않은 것: JWT 라이브러리(예: JJWT, Spring Security의 Nimbus JOSE), API 문서화 도구, Actuator 사용 여부.
+정하지 않은 것: API 문서화 도구, Actuator 사용 여부.
 
 ## 4. 저장소 구조 [초기 설정안]
 
@@ -95,8 +97,11 @@ recall-learning/
 │   ├─ RecallLearningApplication.java
 │   ├─ global/config/ClockConfig.java       Asia/Seoul Clock 빈
 │   ├─ global/config/JpaAuditingConfig.java JPA Auditing (Clock으로 시각 생성)
+│   ├─ global/config/SecurityConfig.java    보안 설정: 세션 없음(STATELESS), 공개 경로, JWT 필터 등록
 │   ├─ global/entity/BaseEntity.java        공통 필드 id, createdAt, updatedAt (ERD.md §2)
 │   ├─ global/error/                        공통 오류 응답과 예외 처리 (ErrorCode, GlobalErrorCode, BusinessException, ErrorResponse, GlobalExceptionHandler)
+│   ├─ user/domain/UserErrorCode.java       인증 오류 코드 (401)
+│   ├─ user/infrastructure/jwt/             Access Token 발급·검증과 인증 필터 (JwtProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint)
 │   └─ user, problemset, study, learning, meeting/
 │       └─ presentation, application, domain, infrastructure/   (ARCHITECTURE.md §2)
 ├─ src/main/resources/
@@ -109,7 +114,10 @@ recall-learning/
 │   ├─ TestRecallLearningApplication.java   Testcontainers MySQL로 앱 실행 (bootTestRun)
 │   ├─ V1InitMigrationTest.java             V1 마이그레이션 검증
 │   ├─ global/config/JpaAuditingConfigTest.java
-│   └─ global/error/GlobalExceptionHandlerTest.java
+│   ├─ global/config/SecurityConfigTest.java
+│   ├─ global/error/GlobalExceptionHandlerTest.java
+│   └─ user/infrastructure/jwt/JwtProviderTest.java
+├─ src/test/resources/config/application.yml 테스트 전용 jwt.secret (실제 비밀값 아님)
 ├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
 ├─ .github/workflows/pr-automation.yml      PR 영역 라벨·담당자 자동 지정
 ├─ scripts/setup-labels.sh                  라벨 정의 (CONVENTIONS.md §5)
@@ -132,13 +140,13 @@ recall-learning/
 | `DB_USERNAME`, `DB_PASSWORD` | DB 사용자. 로컬 Compose가 이 사용자를 만든다 (`root` 불가) | `application.yml`, `compose.yaml` |
 | `DB_NAME`, `DB_PORT` | 로컬 DB 이름, 호스트 포트(기본 3306). `DB_URL`과 맞춘다 | `compose.yaml` |
 | `MYSQL_ROOT_PASSWORD` | 로컬 MySQL root 비밀번호 | `compose.yaml` |
-| `JWT_SECRET` | HS256 서명 키 (API 명세 0.2) | 아직 없음 (회원·인증 구현 때) |
+| `JWT_SECRET` | HS256 서명 키 (API 명세 0.2). **32바이트 이상**의 임의 문자열. 없거나 짧으면 애플리케이션이 뜨지 않는다 | `application.yml`(`jwt.secret`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth (API 명세 2장) | 아직 없음 |
 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | Naver OAuth (P1, 10-2) | 아직 없음 |
 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth (P1, 10-2) | 아직 없음 |
 
 - **`.env`를 읽는 방법:** Docker Compose는 같은 폴더의 `.env`를 자동으로 읽습니다. 애플리케이션은 `local` 프로필일 때 `application-local.yml`의 `spring.config.import: optional:file:.env[.properties]`로 읽습니다. 실행 위치(작업 디렉터리)가 프로젝트 루트여야 합니다.
-- **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다.
+- **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다. `jwt.secret`은 `src/test/resources/config/application.yml`의 테스트 전용 값을 씁니다(실제 비밀값 아님). 예외로 `local` 프로필을 켜는 테스트(`SecurityConfigTest.LocalProfile`)는 `.env`가 있으면 읽지만, DB를 쓰지 않고 `jwt.secret`도 테스트 값으로 덮어써서 결과에 영향이 없습니다.
 - 토큰 수명은 Access 30분, Refresh 14일이다 (10-1). 설정값으로 둔다.
 - 각 OAuth 제공자 콘솔에 돌아오는 주소를 등록해야 한다. 로컬 주소는 Vite proxy 기준 `http://localhost:5173/login/oauth2/code/{provider}`이고, 콘솔 앱 등록과 값 관리는 A가 한다 ([API_SPEC.md §2](API_SPEC.md#2-회원-oauth-로그인)).
 
@@ -171,7 +179,8 @@ docker compose down -v          # 중지하고 데이터까지 삭제 (DB를 처
 ```
 
 - 정상이면 로그에 `The following 1 profile is active: "local"`, Flyway `Successfully validated`, `Tomcat started on port 8080`이 나옵니다.
-- 아직 보안 설정이 없어 Spring Security 기본값으로 모든 요청이 `401`입니다. 회원·인증 담당(A)이 보안 설정을 추가하면 바뀝니다.
+- `.env`에 `JWT_SECRET`(32바이트 이상)이 없으면 뜨지 않습니다(§5).
+- `/api/**`는 로그인이 필요해서 토큰 없이 부르면 `401`과 `{ code, message, details }` 형식의 오류 응답이 옵니다. 토큰을 받는 로그인 API는 아직 없습니다.
 - 8080을 다른 프로그램이 쓰고 있으면 `./gradlew bootRun --args='--server.port=18080'`처럼 포트를 바꿔 실행합니다.
 - IntelliJ에서 실행할 때: Run Configuration의 Active profiles에 `local`, Working directory는 프로젝트 루트.
 - 로컬 MySQL 없이 띄우려면 `./gradlew bootTestRun` (Testcontainers MySQL 사용, 종료하면 데이터가 사라짐).
@@ -254,5 +263,5 @@ Gradle은 따로 설치하지 않습니다. `./gradlew`가 맞는 버전을 받�
 | B. 개인 학습 및 복습 | `learning` | 풀이 기록·복습 상태 도메인 규칙과 단위 테스트(고정 `Clock`) | 계약 `LearningStatReader`·`ReviewScheduleWriter` (C의 meeting이 사용) |
 | C. 스터디 및 모임 | `study`, `meeting`, Flyway 마이그레이션, `global`의 `BaseEntity`·`JpaAuditingConfig` | 첫 마이그레이션과 버전 규칙(§6.5), `BaseEntity`·`JpaAuditingConfig`, 스터디 구성원 확인 계약 | 테이블 마이그레이션과 `BaseEntity`(모든 Entity가 필요), 계약 `StudyAccessReader`(모든 도메인이 사용)와 `OpenRangeReader`(B가 사용) |
 
-- 보안 설정이 들어오기 전에도 컨트롤러 테스트는 `spring-security-test`의 `@WithMockUser` 등으로 작성할 수 있습니다.
+- 컨트롤러는 로그인 사용자 id를 `@AuthenticationPrincipal Long userId`로 받습니다. 컨트롤러 테스트에서는 `spring-security-test`의 `.with(authentication(UsernamePasswordAuthenticationToken.authenticated(1L, null, List.of())))`로 userId를 넣습니다. `@WithMockUser`는 principal이 `Long`이 아니라서 userId가 `null`로 들어옵니다.
 - `global`은 공통 예외·`SecurityConfig`·JWT 필터를 A가, `BaseEntity`·`JpaAuditingConfig`를 C가 만듭니다.
