@@ -32,6 +32,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 요청 본문 | application/dto | `{동작}{대상}Request` | `CreateStudyRequest`, `SubmitAttemptRequest` |
 | 응답 본문 | application/dto | `{대상}Response`, 필요하면 `{대상}{종류}Response` | `StudyResponse`, `StudyDetailResponse` |
 | 다른 도메인에 넘기는 값 | application/dto | `{대상}Info` | `QuestionInfo`, `FirstAttemptStatInfo` |
+| 같은 도메인 안의 Service 결과 | application/dto | `{대상}Result` | `TokenIssueResult` |
 | Service | application | `{대상}Service` (UseCase 인터페이스는 구현이 둘 이상일 때만) | `AttemptService` |
 | 다른 도메인에 제공하는 계약 | application | `{대상}Reader`(조회), `{대상}Writer`(변경) | `StudyAccessReader`, `ReviewScheduleWriter` |
 | Entity | domain | 단수 명사 | `Attempt`, `ReviewState` |
@@ -68,8 +69,8 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | --- | --- |
 | presentation | `AuthController`(`/api/auth/*`), `UserController`(`/api/users/me`), `DevLoginController`(`@Profile("local")`, `/dev/login`) |
 | application | `AuthService`(refresh, logout, 토큰 발급), `UserService`(내 정보, 닉네임), `UserProfileReader`(계약: 닉네임 조회) |
-| application/dto | `TokenResponse`, `MeResponse`, `UpdateNicknameRequest`, `DevLoginRequest` |
-| domain | `User`, `Provider`(enum), `RefreshToken`, `UserRepository`, `RefreshTokenRepository`, `UserErrorCode` |
+| application/dto | `TokenResponse`, `MeResponse`, `UpdateNicknameRequest`, `DevLoginRequest`, `TokenIssueResult` |
+| domain | `User`, `Provider`(enum), `RefreshToken`, `UserRepository`, `RefreshTokenRepository`, `AccessTokenIssuer`(구현은 `JwtProvider`), `UserErrorCode` |
 | infrastructure | `UserJpaRepository`, `RefreshTokenJpaRepository` |
 | infrastructure/oauth | `CustomOAuth2UserService`, `OAuthAttributes`, `OAuth2SuccessHandler`, `OAuth2FailureHandler`, `HttpCookieOAuth2AuthorizationRequestRepository` |
 | infrastructure/jwt | `JwtProvider`, `JwtAuthenticationFilter`, `JwtAuthenticationEntryPoint` |

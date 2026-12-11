@@ -2,7 +2,7 @@ package com.recall.user.application;
 
 import com.recall.global.error.BusinessException;
 import com.recall.global.error.GlobalErrorCode;
-import com.recall.user.application.dto.IssuedTokens;
+import com.recall.user.application.dto.TokenIssueResult;
 import com.recall.user.domain.AccessTokenIssuer;
 import com.recall.user.domain.RefreshToken;
 import com.recall.user.domain.RefreshTokenRepository;
@@ -56,23 +56,23 @@ public class AuthService {
      * @throws BusinessException 없는 사용자면 404 {@code NOT_FOUND}
      */
     @Transactional
-    public IssuedTokens devLogin(Long userId) {
+    public TokenIssueResult devLogin(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(GlobalErrorCode.NOT_FOUND));
         return login(user);
     }
 
-    private IssuedTokens login(User user) {
+    private TokenIssueResult login(User user) {
         LocalDateTime now = LocalDateTime.now(clock);
         user.recordLogin(now);
         // 만료된 토큰이 쌓이지 않도록 로그인할 때 그 사용자 것을 함께 지운다 (docs/ERD.md §3.1)
-        refreshTokenRepository.deleteByUserIdAndExpiresAtBefore(user.getId(), now);
+        refreshTokenRepository.purgeExpiredTokens(user.getId(), now);
 
         String refreshToken = newRefreshToken();
         refreshTokenRepository.save(RefreshToken.issue(user, hash(refreshToken), now.plus(refreshTokenValidity)));
 
-        return new IssuedTokens(accessTokenIssuer.createAccessToken(user.getId()), accessTokenIssuer.accessTokenValiditySeconds(),
-                refreshToken, refreshTokenValidity);
+        return new TokenIssueResult(accessTokenIssuer.createAccessToken(user.getId()),
+                accessTokenIssuer.accessTokenValiditySeconds(), refreshToken, refreshTokenValidity);
     }
 
     private String newRefreshToken() {

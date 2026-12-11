@@ -1,6 +1,6 @@
 package com.recall.user.presentation;
 
-import com.recall.user.application.dto.IssuedTokens;
+import com.recall.user.application.dto.TokenIssueResult;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseCookie;
 
@@ -17,7 +17,7 @@ final class RefreshTokenCookies {
     private RefreshTokenCookies() {
     }
 
-    static ResponseCookie issue(IssuedTokens tokens, HttpServletRequest request) {
+    static ResponseCookie issue(TokenIssueResult tokens, HttpServletRequest request) {
         return ResponseCookie.from(NAME, tokens.refreshToken())
                 .httpOnly(true)
                 // HTTPS 요청이면 Secure. 배포의 Nginx 뒤에서는 forward-headers 설정(OAuth 작업)으로 HTTPS를 알아본다

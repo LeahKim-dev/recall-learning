@@ -2,7 +2,7 @@ package com.recall.user.presentation;
 
 import com.recall.user.application.AuthService;
 import com.recall.user.application.dto.DevLoginRequest;
-import com.recall.user.application.dto.IssuedTokens;
+import com.recall.user.application.dto.TokenIssueResult;
 import com.recall.user.application.dto.TokenResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -32,7 +32,7 @@ public class DevLoginController {
     @PostMapping("/dev/login")
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody DevLoginRequest request,
                                                HttpServletRequest httpRequest) {
-        IssuedTokens tokens = authService.devLogin(request.userId());
+        TokenIssueResult tokens = authService.devLogin(request.userId());
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, RefreshTokenCookies.issue(tokens, httpRequest).toString())
                 .body(TokenResponse.from(tokens));
