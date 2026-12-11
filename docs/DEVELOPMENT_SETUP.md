@@ -105,6 +105,7 @@ recall-learning/
 │   ├─ study/domain/StudyErrorCode.java     스터디 권한 오류 코드 (403)
 │   ├─ study/application/, meeting/application/   도메인 간 계약 StudyAccessReader, OpenRangeReader와 dto (ARCHITECTURE.md §6)
 │   ├─ learning/application/                도메인 간 계약 LearningStatReader, ReviewScheduleWriter와 dto (ARCHITECTURE.md §6)
+│   ├─ user/application/, problemset/application/   도메인 간 계약 UserProfileReader, QuestionReader, QuestionWriter, ProblemSetWriter와 dto (ARCHITECTURE.md §6)
 │   └─ user, problemset, study, learning, meeting/
 │       └─ presentation, application, domain, infrastructure/   (ARCHITECTURE.md §2)
 ├─ src/main/resources/
@@ -129,7 +130,6 @@ recall-learning/
 └─ docs/
 ```
 
-- `problemset`에는 아직 `package-info.java`만 있습니다. 클래스는 각 담당자가 [ARCHITECTURE.md](ARCHITECTURE.md)와 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)를 따라 추가합니다.
 - 배포 프로필 이름(예: `prod`)과 배포용 Docker Compose 파일은 배포 작업에서 정합니다. 루트의 `compose.yaml`은 로컬 개발용입니다.
 
 ## 5. 환경 변수
