@@ -252,7 +252,7 @@ erDiagram
 
 | 테이블 | 고유 제약 | 막는 것 |
 | --- | --- | --- |
-| users | (provider, provider_id) | 같은 계정으로 사용자가 두 번 생김 |
+| users | (provider, provider_id) | 같은 계정으로 사용자가 두 번 생김. 동시 첫 로그인의 둘째는 먼저 만든 사용자를 다시 찾아 로그인 ([API_SPEC.md §2](API_SPEC.md#2-회원-oauth-로그인)) |
 | refresh_token | (token_hash) | |
 | study | (invite_code) | |
 | study_member | (study_id, user_id) | 같은 스터디에 두 번 가입 |
@@ -264,7 +264,7 @@ erDiagram
 | agenda_item | (meeting_id, question_id) | 같은 안건 두 번 |
 | attempt | (user_id, question_id, first_flag) | 사람당 첫 풀이 하나. 동시 제출의 둘째는 400 `ATTEMPT_IN_PROGRESS` |
 | attempt | (user_id, question_id, open_flag) | 채점 안 한 풀이 하나. 동시 제출의 둘째는 400 `ATTEMPT_IN_PROGRESS` |
-| review_state | (user_id, question_id) | 같은 풀이를 동시에 처음 채점해도 한 행만. 둘째는 **일반 코드**로 응답 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)) |
+| review_state | (user_id, question_id) | 같은 풀이를 동시에 처음 채점해도 한 행만. 둘째는 **일반 코드** `CONCURRENT_MODIFICATION`으로 응답 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)) |
 
 - `~_flag` 열은 모두 같은 방법이다: 조건에 맞는 행만 1, 나머지는 NULL. MySQL의 고유 제약은 NULL끼리 겹치는 것을 허용하므로 1인 행만 하나로 제한된다. 상태가 바뀔 때(탈퇴, 모임 완료, 채점) NULL로 바꾼다.
 
