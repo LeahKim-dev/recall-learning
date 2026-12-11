@@ -288,6 +288,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 { "id": 1, "name": "CS 면접 스터디", "inviteCode": "K7Q2MX", "role": "LEADER" }
 ```
 
+- `name`은 1~50자 (`study.name` VARCHAR(50), [ERD.md](ERD.md)). 비어 있거나 공백만 있거나 50자를 넘으면 400 `VALIDATION_ERROR`.
 - 이미 스터디에 속해 있으면 400 `ALREADY_IN_STUDY`.
 
 ### POST /api/studies/join
