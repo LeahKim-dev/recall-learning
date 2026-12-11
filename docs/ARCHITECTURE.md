@@ -12,11 +12,7 @@
 
 ## 1. 정하지 않은 것
 
-표기가 없는 내용은 정해진 규칙입니다. 아래만 아직 정하지 않았습니다.
-
-| 항목 | 상태 |
-| --- | --- |
-| 닉네임 조회 계약(`user` 쪽 Reader 이름) | **[확인 필요 11-9]** §6.1 |
+표기가 없는 내용은 정해진 규칙입니다. 지금 이 문서에 남은 미결정 항목은 없습니다.
 
 ## 2. 패키지 구조
 
@@ -125,6 +121,12 @@ public class OpenRangeReader {
 // meeting/application/dto
 public record CurrentRangeInfo(Long meetingId, String meetingTitle, LocalDate meetingDate, List<Long> questionIds) {}
 public record PreviousRangeQuestionInfo(Long questionId, Long meetingId, String meetingTitle) {}
+
+// user/application/UserProfileReader.java (A가 제공, study·problemset·meeting이 사용)
+@Component
+public class UserProfileReader {
+    public Map<Long, String> nicknames(Collection<Long> userIds) { ... }                    // userId → 닉네임, 없는 id는 빠짐
+}
 ```
 
 - C의 구현이 완성되기 전에는 B가 테스트에서 `@MockitoBean`으로 `OpenRangeReader`를 바꿔 넣고 먼저 개발한다.
@@ -160,6 +162,7 @@ public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCoun
 | --- | --- | --- |
 | 권한 확인 | 모두 → study (C) | `StudyAccessReader.requireMember(userId, studyId)`, `requireLeader(userId, studyId)`: 아니면 403 `NOT_STUDY_MEMBER`·`NOT_STUDY_LEADER`. `currentStudyId(userId)` → `Optional<Long>`, `currentMembership(userId)` → `Optional<MembershipInfo>`(스터디가 없으면 empty. `GET /api/users/me`의 `study`를 채울 때 부른다) |
 | 활동 중인 구성원 | learning, meeting → study (C) | `StudyAccessReader.activeMemberIds(studyId)` → `List<Long>` |
+| 닉네임 조회 | study, problemset, meeting → user (A) | `UserProfileReader.nicknames(userIds)` → `Map<Long, String>`(userId → 닉네임, 없는 id는 빠짐. 구성원 목록, 보관함 `uploaderNickname`, 학습 현황 `members[].nickname`) |
 | 문제 읽기 | learning, meeting → problemset (A) | `QuestionReader.getQuestion(questionId)` → `Optional<QuestionInfo>`, `getQuestions(questionIds)` → `List<QuestionInfo>`(요청 순서, 없는 id는 빠짐. 여러 문제를 한 번에: 오늘의 학습, 토론 후보, 모임 범위 지정의 스터디 확인과 문제집 사용 표시), `questionsOf(problemSetId)` → `List<QuestionInfo>`(문제집 안 순서, 없는 문제집이면 빈 목록: 범위로 고를 수 있는 남은 문제) |
 | O 기준 변경 | meeting → problemset (A) | `QuestionWriter.changeCriterion(questionId, newCriterion)` |
 | 문제집 사용 표시 | meeting → problemset (A) | `ProblemSetWriter.markInUse(problemSetIds)`, `unmarkInUse(problemSetIds)`. 모임 범위를 정하거나 바꾸거나 모임을 취소할 때. 범위는 문제 단위이므로 범위에 든 문제의 문제집을 켜고, 그 문제집의 문제가 어느 범위에도 남지 않았을 때만 끈다 ([API_SPEC.md §5](API_SPEC.md#5-모임과-학습-범위-기획서-64-68)) |
@@ -178,18 +181,12 @@ public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCoun
   - 별도 테이블(`study_problem_set`, C 관리)로 두면 A↔C 호출이 업로드·보관함 목록·접근 확인 세 곳에서 늘어난다. 한 문제집을 여러 스터디가 쓰게 될 때(기획서 16장 3단계) 그 구조로 옮긴다.
 - 문제집의 문제가 모임 범위에 들어갔는지는 C가 `ProblemSetWriter`로 `problem_set.in_use`에 표시해 두고, A는 그 열만 본다. 어느 문제가 어느 범위에 들었는지는 C의 `meeting_question`에만 있다.
 
-### 6.1 계약에서 빠진 것 [확인 필요]
-
-| 번호 | 내용 |
-| --- | --- |
-| 11-9 | 닉네임 조회 계약이 없다. study(구성원 목록), problemset(`uploaderNickname`), meeting(학습 현황 `members[].nickname`)이 user의 닉네임을 필요로 한다. 방향상 호출은 가능하므로 `user` 쪽 계약(예: Reader) 이름만 정하면 된다 |
-
 ## 7. 공통 규칙
 
 - **오늘 날짜:** `LocalDate.now()`를 직접 부르지 않고 주입받은 `Clock`(Asia/Seoul)을 쓴다. `global/config/ClockConfig`에 빈을 둔다 ([API_SPEC.md §0.1](API_SPEC.md#01-기본)).
 - **트랜잭션 경계:** application의 Service. 채점 저장과 복습 일정 갱신, 모임 완료와 공동 복습 반영, 모임 만들기와 `markInUse`, 모임 범위 변경·취소와 `unmarkInUse`는 각각 한 트랜잭션이다.
 - **동시성:** 동시 요청에도 지켜야 하는 규칙은 서비스의 확인이 아니라 DB 고유 제약과 낙관적 락으로 막는다 ([ERD.md §5](ERD.md#5-고유-제약)).
-  - 낙관적 락 충돌과 [ERD.md §5](ERD.md#5-고유-제약)에 **일반 코드**로 적은 제약(지금은 `uk_review_state_user_id_question_id` 하나)의 위반은 **일반 코드 하나**(400)로 응답한다. 그 밖의 DB 오류는 바꾸지 않고 500으로 둔다 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)). 이름은 아직 정하지 않았다 **[미결정]** (#30, A의 `global/error`와 함께 정한다. #29).
+  - 낙관적 락 충돌과 [ERD.md §5](ERD.md#5-고유-제약)에 **일반 코드**로 적은 제약(지금은 `uk_review_state_user_id_question_id` 하나)의 위반은 **일반 코드 하나**(400)로 응답한다. 그 밖의 DB 오류는 바꾸지 않고 500으로 둔다 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)). 코드는 `CONCURRENT_MODIFICATION`이고 `global/error`의 공통 오류 코드에 둔다.
   - 낙관적 락 예외(`ObjectOptimisticLockingFailureException`)는 보통 커밋 시점에 나오므로, 서비스 안에서 다시 읽어 다른 `code`로 바꾸지 않는다. 클라이언트가 다시 시도하면 서비스의 상태 검사가 맞는 `code`(`MEETING_COMPLETED`, `ALREADY_GRADED` 등)를 낸다.
   - 낙관적 락을 쓰는 엔티티(`Meeting`, `ReviewState`)는 벌크 UPDATE로 바꾸지 않고 엔티티를 고친다 ([ERD.md §2](ERD.md#2-공통-필드)).
 - **인증 정보:** JWT 필터가 User id만 인증 정보로 넣고, 컨트롤러는 `@AuthenticationPrincipal`로 받는다. 스터디 역할은 토큰에 넣지 않고 요청마다 `StudyAccessReader`로 확인한다.

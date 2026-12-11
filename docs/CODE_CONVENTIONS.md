@@ -67,7 +67,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | 계층 | 파일 |
 | --- | --- |
 | presentation | `AuthController`(`/api/auth/*`), `UserController`(`/api/users/me`), `DevLoginController`(`@Profile("local")`, `/dev/login`) |
-| application | `AuthService`(refresh, logout, 토큰 발급), `UserService`(내 정보, 닉네임) |
+| application | `AuthService`(refresh, logout, 토큰 발급), `UserService`(내 정보, 닉네임), `UserProfileReader`(계약: 닉네임 조회) |
 | application/dto | `TokenResponse`, `MeResponse`, `UpdateNicknameRequest`, `DevLoginRequest` |
 | domain | `User`, `Provider`(enum), `RefreshToken`, `UserRepository`, `RefreshTokenRepository`, `UserErrorCode` |
 | infrastructure | `UserJpaRepository`, `RefreshTokenJpaRepository` |

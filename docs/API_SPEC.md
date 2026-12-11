@@ -96,8 +96,8 @@ server: {
 
 - **비즈니스 규칙 위반**(예: 학습이 시작된 범위를 바꾸려 함)과 **저장된 현재 상태와 맞지 않는 요청**(예: 이미 채점한 풀이를 다시 채점)은 400으로 응답한다. 409는 쓰지 않는다.
 - 400은 요청 형식 오류(`VALIDATION_ERROR`, `INVALID_PROBLEM_SET`)와 비즈니스 규칙 위반을 함께 가리킨다. 클라이언트는 HTTP 상태가 아니라 `code`로 무엇이 잘못됐는지 구분한다.
-- 동시 요청 때문에 DB 고유 제약 위반이 나면 그 규칙의 `code`(400)로 바꿔 응답한다 ([ERD.md §5](ERD.md#5-고유-제약)).
-- 낙관적 락 충돌(`Meeting.version`, `ReviewState.version`)과, [ERD.md §5](ERD.md#5-고유-제약) 표에 **일반 코드**로 적은 제약(지금은 `uk_review_state_user_id_question_id` 하나. 같은 풀이를 동시에 처음 채점할 때)의 위반은 **일반 코드 하나**(400)로 응답한다. 다시 시도하면 풀리는 동시성 충돌에만 쓴다. `message`는 "다른 요청이 먼저 처리되었습니다. 다시 시도해 주세요"라는 뜻을 드러낸다. 코드 이름은 아직 정하지 않았다 **[미결정]** (#30, A의 `global/error`와 함께 정한다. #29).
+- 동시 요청 때문에 DB 고유 제약 위반이 나면 그 규칙의 `code`(400)로 바꿔 응답한다 ([ERD.md §5](ERD.md#5-고유-제약)). 단 `users (provider, provider_id)`는 예외로, 코드로 응답하지 않고 사용자를 다시 조회해 로그인을 이어 간다 ([§2](#2-회원-oauth-로그인)).
+- 낙관적 락 충돌(`Meeting.version`, `ReviewState.version`)과, [ERD.md §5](ERD.md#5-고유-제약) 표에 **일반 코드**로 적은 제약(지금은 `uk_review_state_user_id_question_id` 하나. 같은 풀이를 동시에 처음 채점할 때)의 위반은 **일반 코드 하나**(400)로 응답한다. 다시 시도하면 풀리는 동시성 충돌에만 쓴다. `message`는 "다른 요청이 먼저 처리되었습니다. 다시 시도해 주세요"라는 뜻을 드러낸다. 코드는 `CONCURRENT_MODIFICATION`이고 `global/error`의 공통 오류 코드에 둔다.
 - ERD §5 표에 응답이 적힌 제약만 위반을 응답 코드로 바꾼다. 그 밖의 DB 오류(외래 키, `NOT NULL` 위반 등)는 코드 버그이므로 일반 코드로 감추지 않고 500으로 둔다.
 - 낙관적 락 예외는 커밋 시점에 나오므로 서버가 다시 읽어 다른 `code`로 바꾸지 않는다. 클라이언트가 다시 시도하면 서비스의 상태 검사가 맞는 `code`(`MEETING_COMPLETED`, `ALREADY_GRADED` 등)를 낸다.
 - 같은 요청이 다시 와서 나가는 `ALREADY_GRADED`, `ATTEMPT_IN_PROGRESS`는 `message`에 이미 처리된 요청이라는 뜻을 드러낸다. 예: "이미 채점한 풀이입니다.", "채점하지 않은 풀이가 이미 있습니다." (문구는 B가 정한다)
@@ -115,6 +115,7 @@ server: {
 | 400 | ALREADY_GRADED | 이미 채점한 풀이 |
 | 400 | MEETING_COMPLETED | 이미 완료된 모임 |
 | 400 | AGENDA_NOT_CONFIRMED | 안건을 확정하지 않고 모임을 완료하려 함 |
+| 400 | CONCURRENT_MODIFICATION | 다른 요청이 먼저 처리됨(낙관적 락 충돌, 일반 코드로 적은 고유 제약 위반). 다시 시도하면 풀린다 |
 | 401 | UNAUTHENTICATED | 토큰이 없음 |
 | 401 | TOKEN_EXPIRED | Access Token 만료. 화면은 `/api/auth/refresh`를 부른 뒤 다시 요청 |
 | 401 | INVALID_TOKEN | 서명이 틀리거나 형식이 잘못된 토큰 |
@@ -191,6 +192,8 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - **가입 API가 따로 없다.** 처음 로그인하면 사용자가 자동으로 만들어진다.
+  - 같은 계정이 동시에 처음 로그인해 `users (provider, provider_id)` 고유 제약 위반이 나면, 먼저 만들어진 사용자를 다시 찾아 로그인을 이어 간다. 위반을 응답 코드로 바꾸지 않는다.
+  - 유니크 위반이 나면 그 트랜잭션은 롤백되므로, 위반은 사용자 저장 트랜잭션 밖에서 잡고 새 트랜잭션으로 `(provider, providerId)` 사용자를 다시 조회한다. 같은 트랜잭션 안에서 `save` 뒤에 catch해서 조회하지 않는다.
 - **⑤에서 Access Token을 주소(`?token=...`)에 붙이지 않는 이유:** 주소는 브라우저 기록, 서버 로그, 다른 사이트로 넘어가는 Referer에 남는다. 쿠키로 Refresh Token만 넘기고, 화면이 ⑥에서 본문으로 Access Token을 받으면 토큰이 주소에 드러나지 않는다.
 - **OAuth 진행 중의 상태 저장:** Spring Security는 ①~③ 사이의 `state` 값을 기본적으로 세션에 저장한다. 서버를 세션 없이(STATELESS) 운영하므로, 이 값은 **쿠키에 저장하는 `AuthorizationRequestRepository`** 를 직접 구현해 바꾼다.
 - `{provider}`: **[확정] DEC-003** `google`, `naver`, `kakao`. 화면에는 로그인 버튼 세 개를 둔다.
@@ -693,7 +696,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 - 한 트랜잭션에서: 모임 상태 완료 → 안건 문제마다, 그 문제를 푼 구성원의 다음 복습일을 **min(기존 예정일, 완료일 + 3일)** 로 바꾼다. 복습 단계는 유지한다.
 - 아직 한 번도 풀지 않은 구성원은 바꾸지 않는다. 복습 상태는 첫 채점 때 만들어지므로, 제출만 하고 채점 전인 구성원도 바뀌지 않는다 (MVP에서는 받아들인다).
 - **완료 시점에 스터디에 남아 있는 구성원(`StudyMember.status = ACTIVE`)만** 바꾼다. 탈퇴한 사람의 복습 일정은 그대로 둔다 (기획서 6.13 "모임 완료 시점에 해당 스터디에 소속된 구성원").
-- 동시에 두 번 요청이 와도 한 번만 반영되어야 한다. `Meeting.version` 낙관적 락으로 막는다 ([ERD.md §3.1](ERD.md#31-엔티티-목록)). 충돌하면 일반 코드(0.4)로 응답하고, 다시 시도하면 모임이 이미 `COMPLETED`라 `MEETING_COMPLETED`가 나온다. 일반 코드의 이름은 아직 정하지 않았다 **[미결정]**. 공동 복습 반영은 구성원별로 `ReviewState` 엔티티를 고쳐서 하며([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)), 같은 시점의 채점과 `version`이 부딪히면 완료 전체가 롤백되고 일반 코드로 응답한다. 스터디장이 다시 요청하면 된다.
+- 동시에 두 번 요청이 와도 한 번만 반영되어야 한다. `Meeting.version` 낙관적 락으로 막는다 ([ERD.md §3.1](ERD.md#31-엔티티-목록)). 충돌하면 일반 코드(0.4)로 응답하고, 다시 시도하면 모임이 이미 `COMPLETED`라 `MEETING_COMPLETED`가 나온다. 일반 코드는 `CONCURRENT_MODIFICATION`이다. 공동 복습 반영은 구성원별로 `ReviewState` 엔티티를 고쳐서 하며([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)), 같은 시점의 채점과 `version`이 부딪히면 완료 전체가 롤백되고 일반 코드로 응답한다. 스터디장이 다시 요청하면 된다.
 
 ## 8. 도메인 구조와 데이터 (다른 문서로 이동)
 
@@ -743,8 +746,8 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 학습 시작 후 범위 변경 | 풀이 제출 → PATCH /api/meetings/{id} (범위 변경) | 400 LEARNING_STARTED |
 | 채점 전 풀이만 있는 범위 변경 | 풀이 제출(채점 안 함) → PATCH /api/meetings/{id} (범위 변경) | 400 LEARNING_STARTED |
 | 탈퇴한 구성원만 푼 범위 변경 | 풀이 제출 → 탈퇴 → PATCH /api/meetings/{id} (범위 변경) | 400 LEARNING_STARTED |
-| 같은 풀이 동시 첫 채점 | POST /api/attempts/{id}/grade 동시 두 번 | 한 번만 반영, 나머지는 일반 코드. 다시 요청하면 400 ALREADY_GRADED |
-| 채점과 모임 완료가 겹침 | 같은 문제의 채점과 POST /api/meetings/{id}/complete 동시 | 한쪽만 일반 코드로 실패하고, 다시 시도하면 성공 |
+| 같은 풀이 동시 첫 채점 | POST /api/attempts/{id}/grade 동시 두 번 | 한 번만 반영, 나머지는 400 CONCURRENT_MODIFICATION. 다시 요청하면 400 ALREADY_GRADED |
+| 채점과 모임 완료가 겹침 | 같은 문제의 채점과 POST /api/meetings/{id}/complete 동시 | 한쪽만 400 CONCURRENT_MODIFICATION으로 실패하고, 다시 시도하면 성공 |
 | 학습 시작 후 날짜 변경 | 풀이 제출 → PATCH /api/meetings/{id} (날짜 변경) → GET /api/learning/today | 성공, 새 날짜의 daysLeft로 recommendedToday 계산 |
 | 학습 시작 후 같은 범위와 날짜 변경 | 풀이 제출 → PATCH /api/meetings/{id} (지금 범위를 같은 순서로 + 새 날짜) | 성공 |
 | 완료된 모임 수정 | 모임 완료 → PATCH /api/meetings/{id} (날짜 변경) | 400 MEETING_COMPLETED |
@@ -783,4 +786,3 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 11-4 | `GET /api/learning/questions/{id}` 응답 `type`의 값 목록이 없다 (`REVIEW` 외) | §6 |
 | 11-5 | `meetingDate`는 "오늘 이후" — 오늘 포함 여부와 위반 시 오류 코드(`VALIDATION_ERROR`로 볼지)가 없다 | §5 |
 | 11-6 | P1 API 4개(`invite-code`, `members/me` 탈퇴, 지난 모임 목록, 모임 상세)의 요청·응답 본문이 없다 | §3, §5 |
-| 11-9 | 구성원 닉네임 조회 계약이 없다. 스터디 구성원 목록, 보관함 `uploaderNickname`, 학습 현황 `members[].nickname`에 user의 닉네임이 필요하다 | §3, §4, §5, [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약) |
