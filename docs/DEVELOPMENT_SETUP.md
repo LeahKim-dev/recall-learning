@@ -207,7 +207,7 @@ docker compose down -v          # 중지하고 데이터까지 삭제 (DB를 처
 - GitHub 호스트 러너(ubuntu)의 Docker로 Testcontainers MySQL을 띄웁니다. 비밀값은 쓰지 않습니다.
 - Gradle Wrapper jar 체크섬을 Gradle 공식 값과 비교하고, 의존성은 `actions/setup-java`의 Gradle 캐시로 재사용합니다. 저장소 Actions 정책상 GitHub 소유 action(`actions/*`)만 쓸 수 있습니다.
 - 실패하면 PR의 Checks 탭에서 로그를 보고, Artifacts의 `test-reports`에서 테스트 보고서를 받습니다.
-- 같은 PR에 새 커밋을 Push하면 이전 실행은 취소됩니다.
+- 같은 PR에 새 커밋을 Push하면 이전 실행은 취소됩니다. `main` Push도 같은 방식이라, 연달아 병합하면 앞의 `main` 실행이 취소될 수 있습니다.
 - `빌드와 테스트`는 Ruleset 필수 상태 체크라서 통과해야 병합할 수 있습니다. 최신 `main` 반영은 강제하지 않으며, 공통 코드·API 계약·DB 스키마를 바꾸는 PR만 반영 후 다시 검증합니다.
 - `main`에 병합된 뒤에도 실행됩니다. `main`의 CI가 실패하면 다른 PR 병합보다 수정이 먼저입니다.
 - 위 규칙의 상세 내용: [CONVENTIONS.md §4](CONVENTIONS.md#병합-전후-확인)
@@ -242,7 +242,9 @@ Gradle은 따로 설치하지 않습니다. `./gradlew`가 맞는 버전을 받�
 
 ### 8.4 역할별 시작점
 
-역할과 소유 데이터는 [ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)을 따릅니다. 다른 도메인의 패키지는 고치지 않고, 필요한 기능은 상대 도메인의 계약(application 계층)으로 요청합니다. 계약 목록과 이름은 [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)에 있습니다. A(problemset) 계약은 아직 A 확인 대기입니다(#29).
+역할과 소유 데이터는 [ARCHITECTURE.md §3](ARCHITECTURE.md#3-역할별-소유-데이터)을 따릅니다. 다른 도메인의 패키지는 고치지 않고, 필요한 기능은 상대 도메인의 계약(application 계층)으로 요청합니다. 계약 목록과 이름은 [ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)에 있습니다. A(problemset) 계약은 A가 #29에서 확인했습니다.
+
+아래 표는 개발을 시작할 때의 계획입니다. 지금 진행 상황은 GitHub Projects의 Issue와 PR을 봅니다.
 
 | 역할 | 패키지 | 먼저 할 일 | 다른 역할이 기다리는 것 |
 | --- | --- | --- | --- |
