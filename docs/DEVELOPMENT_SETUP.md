@@ -102,6 +102,8 @@ recall-learning/
 │   ├─ global/error/                        공통 오류 응답과 예외 처리 (CODE_CONVENTIONS.md §4)
 │   ├─ user/domain/UserErrorCode.java       인증 오류 코드 (401)
 │   ├─ user/infrastructure/jwt/             Access Token 발급·검증과 인증 필터 (JwtProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint)
+│   ├─ study/domain/StudyErrorCode.java     스터디 권한 오류 코드 (403)
+│   ├─ study/application/, meeting/application/   도메인 간 계약 StudyAccessReader, OpenRangeReader와 dto (ARCHITECTURE.md §6)
 │   └─ user, problemset, study, learning, meeting/
 │       └─ presentation, application, domain, infrastructure/   (ARCHITECTURE.md §2)
 ├─ src/main/resources/
@@ -116,6 +118,7 @@ recall-learning/
 │   ├─ global/config/JpaAuditingConfigTest.java
 │   ├─ global/config/SecurityConfigTest.java
 │   ├─ global/error/GlobalExceptionHandlerTest.java
+│   ├─ study/domain/StudyErrorCodeTest.java
 │   └─ user/infrastructure/jwt/JwtProviderTest.java
 ├─ src/test/resources/config/application.yml 테스트 전용 jwt.secret (실제 비밀값 아님)
 ├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
@@ -125,7 +128,7 @@ recall-learning/
 └─ docs/
 ```
 
-- 도메인 패키지에는 `package-info.java`만 있습니다. 클래스는 각 담당자가 [ARCHITECTURE.md](ARCHITECTURE.md)와 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)를 따라 추가합니다.
+- `problemset`, `learning`에는 아직 `package-info.java`만 있습니다. 클래스는 각 담당자가 [ARCHITECTURE.md](ARCHITECTURE.md)와 [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md)를 따라 추가합니다.
 - 배포 프로필 이름(예: `prod`)과 배포용 Docker Compose 파일은 배포 작업에서 정합니다. 루트의 `compose.yaml`은 로컬 개발용입니다.
 
 ## 5. 환경 변수
@@ -158,7 +161,8 @@ recall-learning/
 
 ```bash
 cp .env.example .env
-# .env에서 DB_USERNAME(root 제외), DB_PASSWORD, MYSQL_ROOT_PASSWORD를 채운다
+# .env에서 DB_USERNAME(root 제외), DB_PASSWORD, MYSQL_ROOT_PASSWORD, JWT_SECRET(32바이트 이상)을 채운다
+# JWT_SECRET은 openssl rand -base64 48 의 결과를 넣으면 된다
 ```
 
 ### 6.2 로컬 MySQL
