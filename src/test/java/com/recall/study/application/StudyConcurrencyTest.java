@@ -1,6 +1,7 @@
 package com.recall.study.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.recall.TestcontainersConfiguration;
 import com.recall.global.error.BusinessException;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -71,6 +73,39 @@ class StudyConcurrencyTest {
 
         assertOnlyOneSucceededWithAlreadyInStudy(failures);
         assertThat(activeMembershipCount(joiner)).isEqualTo(1);
+    }
+
+    /**
+     * 같은 코드로 두 번 가입하면(버튼 두 번 누르기) 새 행이 두 제약을 모두 어기고, MySQL은 (study_id, user_id) 쪽으로 보고합니다.
+     * 이때도 진 쪽은 500이 아니라 400 {@code ALREADY_IN_STUDY}여야 합니다.
+     */
+    @Test
+    void concurrentJoinsWithSameCodeLetOnlyOneSucceed() throws Exception {
+        String code = studyService.create(newUser(), new CreateStudyRequest("스터디")).inviteCode();
+        long joiner = newUser();
+
+        List<Throwable> failures = runConcurrently(List.of(
+                () -> studyService.join(joiner, new JoinStudyRequest(code)),
+                () -> studyService.join(joiner, new JoinStudyRequest(code))));
+
+        assertOnlyOneSucceededWithAlreadyInStudy(failures);
+        assertThat(activeMembershipCount(joiner)).isEqualTo(1);
+    }
+
+    /**
+     * 탈퇴한 사람이 같은 스터디에 다시 가입하면 (study_id, user_id) 제약에 걸리지만, 활동 중인 소속이 없으므로
+     * {@code ALREADY_IN_STUDY}로 바꾸지 않습니다. 재가입 처리는 탈퇴 API(P1)에서 정합니다 (#69).
+     */
+    @Test
+    void rejoinAfterLeavingIsNotReportedAsAlreadyInStudy() {
+        String code = studyService.create(newUser(), new CreateStudyRequest("스터디")).inviteCode();
+        long member = newUser();
+        studyService.join(member, new JoinStudyRequest(code));
+        jdbcTemplate.update(
+                "UPDATE study_member SET status = 'LEFT', active_flag = NULL WHERE user_id = ?", member);
+
+        assertThatThrownBy(() -> studyService.join(member, new JoinStudyRequest(code)))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

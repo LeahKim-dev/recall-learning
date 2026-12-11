@@ -32,13 +32,16 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 400 {@code ALREADY_IN_STUDY}로 바꿉니다. 고유 제약 위반이 난 트랜잭션과 영속성 컨텍스트는 더 쓸 수 없어서,
  * 저장 트랜잭션을 {@link TransactionTemplate}으로 감싸고 그 밖에서 예외를 잡습니다 (learning의 {@code AttemptService}와 같은 방식).
  *
- * <p>(study_id, user_id) 제약 위반은 응답 코드로 바꾸지 않습니다(500). 탈퇴자의 재가입과 얽혀 있어
- * 탈퇴 API(P1)에서 함께 정합니다 (#69).
+ * <p>가입의 (study_id, user_id) 제약 위반은 제약 이름만으로 바꾸지 않고 실제 소속으로 나눕니다. 같은 코드로 동시에
+ * 가입하면 새 행이 두 제약을 모두 어기는데 MySQL은 (study_id, user_id) 쪽 이름으로 보고합니다. 이때 사용자는 이미 그 스터디의
+ * 활동 중인 구성원이므로 400 {@code ALREADY_IN_STUDY}입니다. 활동 중인 소속이 없으면 탈퇴자의 재가입이라 바꾸지 않습니다(500).
+ * 재가입 처리는 탈퇴 API(P1)에서 함께 정합니다 (#69).
  */
 @Service
 public class StudyService {
 
     static final String ACTIVE_MEMBER_CONSTRAINT = "uk_study_member_user_id_active_flag";
+    static final String STUDY_MEMBER_CONSTRAINT = "uk_study_member_study_id_user_id";
     static final String INVITE_CODE_CONSTRAINT = "uk_study_invite_code";
     static final int MAX_INVITE_CODE_TRIES = 5;
     private static final int MAX_TRIES = 3;
@@ -80,6 +83,7 @@ public class StudyService {
 
     /**
      * 초대 코드로 가입합니다. 코드는 앞뒤 공백을 지우고 대문자로 바꿔 찾습니다.
+     * 같은 코드로 동시에 들어온 중복 요청도 진 쪽은 400 {@code ALREADY_IN_STUDY}입니다.
      *
      * @throws BusinessException 이미 스터디에 속해 있으면 400 {@code ALREADY_IN_STUDY},
      *         없는 코드면 404 {@code INVALID_INVITE_CODE}
@@ -90,7 +94,8 @@ public class StudyService {
             try {
                 return tx.execute(status -> joinInTransaction(userId, inviteCode));
             } catch (DataIntegrityViolationException e) {
-                if (violates(e, ACTIVE_MEMBER_CONSTRAINT)) {
+                if (violates(e, ACTIVE_MEMBER_CONSTRAINT)
+                        || (violates(e, STUDY_MEMBER_CONSTRAINT) && hasActiveStudy(userId))) {
                     throw new BusinessException(StudyErrorCode.ALREADY_IN_STUDY);
                 }
                 throw e;
@@ -129,9 +134,14 @@ public class StudyService {
     }
 
     private void requireNoActiveStudy(Long userId) {
-        if (studyMemberRepository.existsByUserIdAndStatus(userId, StudyMemberStatus.ACTIVE)) {
+        if (hasActiveStudy(userId)) {
             throw new BusinessException(StudyErrorCode.ALREADY_IN_STUDY);
         }
+    }
+
+    /** 실패한 저장 트랜잭션 밖에서 부르면 새로 조회하므로, 먼저 커밋한 다른 요청의 소속도 보입니다. */
+    private boolean hasActiveStudy(Long userId) {
+        return studyMemberRepository.existsByUserIdAndStatus(userId, StudyMemberStatus.ACTIVE);
     }
 
     /** 겹치지 않는 초대 코드. 정한 횟수 안에 못 만들면 서버 오류(500)입니다. */
