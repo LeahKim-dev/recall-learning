@@ -1,0 +1,30 @@
+package com.recall.user.presentation;
+
+import com.recall.user.application.dto.IssuedTokens;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.ResponseCookie;
+
+/**
+ * Refresh Token 쿠키를 만듭니다 (docs/API_SPEC.md §0.2).
+ *
+ * <p>HttpOnly라 자바스크립트가 읽을 수 없고(XSS로 탈취되지 않음), {@code Path=/api/auth}라 refresh·logout 요청에만 붙습니다.
+ */
+final class RefreshTokenCookies {
+
+    static final String NAME = "refresh_token";
+    static final String PATH = "/api/auth";
+
+    private RefreshTokenCookies() {
+    }
+
+    static ResponseCookie issue(IssuedTokens tokens, HttpServletRequest request) {
+        return ResponseCookie.from(NAME, tokens.refreshToken())
+                .httpOnly(true)
+                // HTTPS 요청이면 Secure. 배포의 Nginx 뒤에서는 forward-headers 설정(OAuth 작업)으로 HTTPS를 알아본다
+                .secure(request.isSecure())
+                .path(PATH)
+                .sameSite("Lax")
+                .maxAge(tokens.refreshTokenValidity())
+                .build();
+    }
+}

@@ -1,6 +1,7 @@
 package com.recall.user.infrastructure.jwt;
 
 import com.recall.global.error.BusinessException;
+import com.recall.user.domain.AccessTokenIssuer;
 import com.recall.user.domain.UserErrorCode;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -27,7 +28,7 @@ import org.springframework.stereotype.Component;
  * </ul>
  */
 @Component
-public class JwtProvider {
+public class JwtProvider implements AccessTokenIssuer {
 
     private final SecretKey key;
     private final Duration accessTokenValidity;
@@ -46,6 +47,7 @@ public class JwtProvider {
                 .build();
     }
 
+    @Override
     public String createAccessToken(Long userId) {
         Instant now = clock.instant();
         return Jwts.builder()
@@ -57,7 +59,7 @@ public class JwtProvider {
                 .compact();
     }
 
-    /** 응답의 {@code expiresIn}(초). */
+    @Override
     public long accessTokenValiditySeconds() {
         return accessTokenValidity.toSeconds();
     }

@@ -21,6 +21,8 @@ jwt:
   # HS256 서명 키. 32바이트 이상이어야 하며, 없거나 짧으면 애플리케이션이 뜨지 않습니다 (docs/API_SPEC.md §0.2).
   secret: ${JWT_SECRET}
   access-token-validity: 30m
+  # Refresh Token(무작위 문자열, DB에는 해시만 저장) 수명 (docs/API_SPEC.md §0.2)
+  refresh-token-validity: 14d
 
 server:
   port: 8080
