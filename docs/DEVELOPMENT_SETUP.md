@@ -106,6 +106,7 @@ recall-learning/
 │   ├─ user/infrastructure/jwt/             Access Token 발급·검증과 인증 필터 (JwtProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint)
 │   ├─ study/domain/StudyErrorCode.java     스터디 권한 오류 코드 (403)
 │   ├─ study/application/, meeting/application/   도메인 간 계약 StudyAccessReader, OpenRangeReader와 dto (ARCHITECTURE.md §6)
+│   ├─ learning/domain/, learning/infrastructure/   풀이 기록 Attempt, 복습 상태 ReviewState, 복습 간격 규칙과 Repository (ERD.md §3)
 │   ├─ learning/application/                도메인 간 계약 LearningStatReader, ReviewScheduleWriter와 dto (ARCHITECTURE.md §6)
 │   ├─ user/application/, problemset/application/   도메인 간 계약 UserProfileReader, QuestionReader, QuestionWriter, ProblemSetWriter와 dto (ARCHITECTURE.md §6)
 │   └─ user, problemset, study, learning, meeting/
@@ -122,6 +123,7 @@ recall-learning/
 │   ├─ global/config/JpaAuditingConfigTest.java
 │   ├─ global/config/SecurityConfigTest.java
 │   ├─ global/error/GlobalExceptionHandlerTest.java
+│   ├─ learning/domain/, learning/infrastructure/   learning 도메인 규칙 단위 테스트와 Repository·동시 제출 테스트
 │   ├─ study/domain/StudyErrorCodeTest.java
 │   ├─ user/application/UserProfileReaderTest.java
 │   ├─ user/presentation/DevLoginControllerTest.java
