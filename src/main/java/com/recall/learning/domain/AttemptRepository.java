@@ -10,6 +10,12 @@ public interface AttemptRepository {
 
     Optional<Attempt> findById(Long id);
 
+    /** 그 사용자의 그 문제에서 채점하지 않은 풀이(open_flag = 1). 없으면 empty. */
+    Optional<Attempt> findOpenAttempt(Long userId, Long questionId);
+
+    /** 그 사용자가 그 문제를 한 번이라도 제출했는지. 아니면 다음 제출이 첫 풀이입니다. */
+    boolean existsByUserIdAndQuestionId(Long userId, Long questionId);
+
     /**
      * {@code userIds}의 첫 풀이 중 채점 완료만 문제별로 집계합니다. 푼 사람이 없는 문제는 결과에 없습니다.
      * answer 같은 TEXT 컬럼은 읽지 않습니다.

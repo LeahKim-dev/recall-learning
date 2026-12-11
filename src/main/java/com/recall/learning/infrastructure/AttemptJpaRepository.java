@@ -6,11 +6,19 @@ import com.recall.learning.domain.FirstAttemptCount;
 import com.recall.learning.domain.MemberCompletedCount;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 interface AttemptJpaRepository extends JpaRepository<Attempt, Long>, AttemptRepository {
+
+    @Override
+    @Query("""
+            select a from Attempt a
+            where a.userId = :userId and a.questionId = :questionId and a.openFlag = 1
+            """)
+    Optional<Attempt> findOpenAttempt(@Param("userId") Long userId, @Param("questionId") Long questionId);
 
     @Override
     @Query("""
