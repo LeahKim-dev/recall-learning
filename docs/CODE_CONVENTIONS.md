@@ -47,7 +47,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 ## 4. DTO와 오류 코드
 
 - [API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)의 오류 코드 문자열(`NOT_STUDY_LEADER` 등)은 enum 상수 이름과 같게 한다.
-- 오류 응답 모양은 `{ "code", "message", "details" }`이다. 공통 클래스(`ErrorCode`, `BusinessException`, `ErrorResponse`, `GlobalExceptionHandler`)는 `global/error`에 둔다 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)).
+- 오류 응답 모양은 `{ "code", "message", "details" }`이다. 공통 클래스(`ErrorCode`, `GlobalErrorCode`, `BusinessException`, `ErrorResponse`, `GlobalExceptionHandler`)는 `global/error`에 둔다 ([API_SPEC.md §0.4](API_SPEC.md#04-오류-응답)).
 - 성공 응답은 데이터를 그대로 돌려준다 (감싸는 객체 없음).
 
 ## 5. 도메인별 파일 [제안]
