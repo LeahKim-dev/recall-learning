@@ -298,6 +298,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 
 - 200: `GET /api/studies/{studyId}`와 같은 응답.
 - 404 `INVALID_INVITE_CODE`, 400 `ALREADY_IN_STUDY`.
+- 초대 코드는 앞뒤 공백을 지우고 대문자로 바꿔 찾는다. 소문자로 입력해도 가입된다.
 
 ### GET /api/studies/{studyId}
 
@@ -314,6 +315,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - `inviteCode`는 스터디장에게만 내려준다. 구성원에게는 `null`.
+- 구성원이 아니면 403 `NOT_STUDY_MEMBER`. 없는 `studyId`도 같은 403이다. 스터디는 소속이 있는 자원이라 없는 스터디를 권한 오류 쪽으로 합쳐 다른 스터디의 존재 여부를 숨긴다. 개인 소유 자원인 풀이는 같은 이유로 반대쪽, 남의 풀이를 404 `NOT_FOUND`("없는 대상")로 합친다 (PR #68).
 
 ### POST /api/studies/{studyId}/invite-code (P1), DELETE /api/studies/{studyId}/members/me (P1)
 

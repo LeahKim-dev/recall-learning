@@ -27,4 +27,13 @@ interface StudyMemberJpaRepository extends JpaRepository<StudyMember, Long>, Stu
             order by sm.id
             """)
     List<Long> findActiveUserIdsByStudyId(@Param("studyId") Long studyId);
+
+    @Override
+    @Query("""
+            select sm from StudyMember sm
+            where sm.study.id = :studyId
+              and sm.status = com.recall.study.domain.StudyMemberStatus.ACTIVE
+            order by sm.id
+            """)
+    List<StudyMember> findActiveByStudyId(@Param("studyId") Long studyId);
 }
