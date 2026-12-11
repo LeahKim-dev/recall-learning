@@ -57,10 +57,12 @@ com.recall
 | --- | --- | --- |
 | presentation | Controller. 요청 검증(`@Valid`), 로그인 사용자 id 꺼내기, Service 호출만 한다 | 같은 도메인의 application |
 | application | Service(트랜잭션 경계. UseCase 인터페이스는 구현이 둘 이상일 때만 둔다), 다른 도메인에 제공하는 계약 클래스, `dto/`(Request, Response, Info) | 같은 도메인의 domain, **다른 도메인의 application** |
-| domain | Entity, VO, enum, 도메인 서비스(계산 규칙), DomainEvent, Repository 인터페이스, ErrorCode. VO와 DomainEvent는 필요할 때 둔다 | 같은 도메인의 domain, `global` |
+| domain | Entity, VO, enum, 도메인 서비스(계산 규칙), DomainEvent, Repository 인터페이스, ErrorCode. VO와 DomainEvent는 필요할 때 둔다 | 같은 도메인의 domain |
 | infrastructure | Repository 구현(Spring Data 인터페이스, §5), 외부 연동(OAuth, JWT 등) | 같은 도메인의 domain |
 
+- `global`(예외·오류 코드, `BaseEntity`, `Clock` 등)은 모든 계층에서 쓸 수 있다.
 - **다른 도메인은 application 계층으로만 부른다.** 다른 도메인의 Entity, Repository를 직접 쓰지 않는다. 계약은 §6에 적는다.
+- `global/config/SecurityConfig`는 보안 필터 체인을 조립하는 곳이라 `user/infrastructure`의 클래스(JWT 필터 등)를 직접 가져온다.
 - **다른 도메인의 Entity는 id(Long)로만 가리킨다.** 같은 도메인 안에서만 `@ManyToOne`을 쓴다. 예: `Question`은 `ProblemSet`을 `@ManyToOne`으로, `Attempt`는 문제를 `questionId`(Long)로 가리킨다. 패키지 사이에 JPA 연관관계가 생기면 한 도메인의 Entity를 바꿀 때 다른 담당자의 코드가 깨지기 때문이다. DB의 외래 키 제약은 그대로 건다 ([ERD.md §4](ERD.md#4-erd)).
 - 파일 이름은 [CODE_CONVENTIONS.md §3](CODE_CONVENTIONS.md#3-파일명-규칙)을 따른다.
 

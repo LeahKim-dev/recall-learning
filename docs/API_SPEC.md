@@ -726,7 +726,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 | 만료된 Access Token → 갱신 | POST /api/auth/refresh | 새 Access Token 발급 |
 | 로그아웃 뒤 갱신 | POST /api/auth/logout → POST /api/auth/refresh | 401 INVALID_REFRESH_TOKEN |
 | 로그인 후 주소에 토큰 노출 | OAuth 로그인 후 리다이렉트 주소 | 주소에 토큰 없음 |
-| 배포 환경의 개발용 로그인 | POST /dev/login | 404 (컨트롤러 없음) |
+| 배포 환경의 개발용 로그인 | POST /dev/login (토큰 없이) | 401 UNAUTHENTICATED (컨트롤러가 없어 토큰이 발급되지 않음) |
 | 같은 계정 두 번째 로그인 | OAuth 로그인 반복 (제공자 셋 각각) | 사용자가 새로 생기지 않음 |
 | 같은 이메일, 다른 제공자 | Google 로그인 후 Kakao 로그인 | 서로 다른 사용자 |
 | 이메일을 주지 않는 계정 | Kakao 이메일 동의 안 함 | 로그인 성공, email은 NULL |
