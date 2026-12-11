@@ -99,7 +99,7 @@ recall-learning/
 │   ├─ global/config/JpaAuditingConfig.java JPA Auditing (Clock으로 시각 생성)
 │   ├─ global/config/SecurityConfig.java    보안 설정: 세션 없음(STATELESS), 공개 경로, JWT 필터 등록
 │   ├─ global/entity/BaseEntity.java        공통 필드 id, createdAt, updatedAt (ERD.md §2)
-│   ├─ global/error/                        공통 오류 응답과 예외 처리 (ErrorCode, GlobalErrorCode, BusinessException, ErrorResponse, GlobalExceptionHandler)
+│   ├─ global/error/                        공통 오류 응답과 예외 처리 (CODE_CONVENTIONS.md §4)
 │   ├─ user/domain/UserErrorCode.java       인증 오류 코드 (401)
 │   ├─ user/infrastructure/jwt/             Access Token 발급·검증과 인증 필터 (JwtProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint)
 │   └─ user, problemset, study, learning, meeting/

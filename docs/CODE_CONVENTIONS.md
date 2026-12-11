@@ -54,7 +54,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 
 `com.recall` 아래 경로. 파일명은 §3을 따른 제안이며, 담당자가 구현하면서 바꿀 수 있다.
 
-### global (공통 예외·`SecurityConfig`·JWT 필터: A, `BaseEntity`·`JpaAuditingConfig`: C)
+### global (공통 예외·`SecurityConfig`: A, `BaseEntity`·`JpaAuditingConfig`: C)
 
 | 위치 | 파일 |
 | --- | --- |
