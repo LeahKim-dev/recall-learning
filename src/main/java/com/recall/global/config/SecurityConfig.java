@@ -61,7 +61,6 @@ public class SecurityConfig {
         //  - userInfoEndpoint: CustomOAuth2UserService
         //  - successHandler: OAuth2SuccessHandler (Refresh Token 쿠키를 심고 /login/success로 보냄)
         //  - failureHandler: OAuth2FailureHandler (로그인 화면으로 ?error)
-        // TODO(토큰 API 작업): POST /api/auth/refresh, POST /api/auth/logout (AuthController, AuthService)
         return http.build();
     }
 }

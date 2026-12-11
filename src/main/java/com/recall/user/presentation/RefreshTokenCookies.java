@@ -27,4 +27,15 @@ final class RefreshTokenCookies {
                 .maxAge(tokens.refreshTokenValidity())
                 .build();
     }
+
+    /** 로그아웃 때 쿠키를 지웁니다. 브라우저는 이름·{@code Path}가 같은 쿠키를 {@code Max-Age=0}으로 덮어써야 지웁니다. */
+    static ResponseCookie expire(HttpServletRequest request) {
+        return ResponseCookie.from(NAME, "")
+                .httpOnly(true)
+                .secure(request.isSecure())
+                .path(PATH)
+                .sameSite("Lax")
+                .maxAge(0)
+                .build();
+    }
 }

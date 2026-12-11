@@ -101,8 +101,8 @@ recall-learning/
 │   ├─ global/entity/BaseEntity.java        공통 필드 id, createdAt, updatedAt (ERD.md §2)
 │   ├─ global/error/                        공통 오류 응답과 예외 처리 (CODE_CONVENTIONS.md §4)
 │   ├─ user/domain/                         User, RefreshToken(해시만 저장)과 Repository, 인증 오류 코드 UserErrorCode (401)
-│   ├─ user/application/                    AuthService(토큰 발급), DevUserSeeder(local 전용 DEV 사용자 시드)
-│   ├─ user/presentation/                   DevLoginController(local 전용 /dev/login)
+│   ├─ user/application/                    AuthService(토큰 발급·재발급·폐기), DevUserSeeder(local 전용 DEV 사용자 시드)
+│   ├─ user/presentation/                   AuthController(/api/auth/refresh, /api/auth/logout), DevLoginController(local 전용 /dev/login)
 │   ├─ user/infrastructure/jwt/             Access Token 발급·검증과 인증 필터 (JwtProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint)
 │   ├─ study/domain/StudyErrorCode.java     스터디 권한 오류 코드 (403)
 │   ├─ study/application/, meeting/application/   도메인 간 계약 StudyAccessReader, OpenRangeReader와 dto (ARCHITECTURE.md §6)
@@ -126,7 +126,7 @@ recall-learning/
 │   ├─ learning/domain/, learning/infrastructure/   learning 도메인 규칙 단위 테스트와 Repository·동시 제출 테스트
 │   ├─ study/domain/StudyErrorCodeTest.java
 │   ├─ user/application/UserProfileReaderTest.java
-│   ├─ user/presentation/DevLoginControllerTest.java
+│   ├─ user/presentation/AuthControllerTest.java, DevLoginControllerTest.java
 │   └─ user/infrastructure/jwt/JwtProviderTest.java
 ├─ src/test/resources/config/application.yml 테스트 전용 jwt.secret (실제 비밀값 아님)
 ├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
@@ -194,7 +194,7 @@ docker compose down -v          # 중지하고 데이터까지 삭제 (DB를 처
 - `/api/**`는 로그인이 필요해서 토큰 없이 부르면 `401`과 `{ code, message, details }` 형식의 오류 응답이 옵니다.
 - **개발용 로그인 (`local` 프로필 전용):** 서버가 뜰 때 가상 구성원 `seed-1`~`seed-4`(`provider = DEV`)가 없으면 만들고, 로그에 `/dev/login용 DEV 사용자: seed-1(개발용1) → userId 1, ...`처럼 id를 남깁니다. id는 로컬 DB마다 다를 수 있으니 로그로 확인합니다.
   - `POST /dev/login` 본문 `{ "userId": 1 }` → `{ "accessToken": "...", "expiresIn": 1800 }`과 Refresh Token 쿠키. 이후 요청에 `Authorization: Bearer {accessToken}`을 붙입니다.
-  - Access Token은 30분 뒤 만료됩니다. 그때는 `/dev/login`을 다시 부릅니다.
+  - Access Token은 30분 뒤 만료됩니다. 그때는 `POST /api/auth/refresh`(Refresh Token 쿠키를 붙여서)로 새로 받거나 `/dev/login`을 다시 부릅니다.
   - 여러 사람이 필요한 기능(토론 후보 등)은 DEV 사용자마다 로그인해 각자 토큰으로 요청합니다. 스터디 가입 같은 데이터도 그 토큰으로 API를 불러 만듭니다.
 - 8080을 다른 프로그램이 쓰고 있으면 `./gradlew bootRun --args='--server.port=18080'`처럼 포트를 바꿔 실행합니다.
 - IntelliJ에서 실행할 때: Run Configuration의 Active profiles에 `local`, Working directory는 프로젝트 루트.

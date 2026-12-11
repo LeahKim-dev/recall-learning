@@ -14,4 +14,9 @@ interface RefreshTokenJpaRepository extends JpaRepository<RefreshToken, Long>, R
     @Modifying
     @Query("delete from RefreshToken t where t.user.id = :userId and t.expiresAt < :now")
     void purgeExpiredTokens(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
+    @Override
+    @Modifying
+    @Query("delete from RefreshToken t where t.user.id = :userId and t.tokenHash = :tokenHash")
+    void revokeToken(@Param("userId") Long userId, @Param("tokenHash") String tokenHash);
 }

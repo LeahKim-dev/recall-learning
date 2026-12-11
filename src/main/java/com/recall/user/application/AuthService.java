@@ -3,10 +3,12 @@ package com.recall.user.application;
 import com.recall.global.error.BusinessException;
 import com.recall.global.error.GlobalErrorCode;
 import com.recall.user.application.dto.TokenIssueResult;
+import com.recall.user.application.dto.TokenResponse;
 import com.recall.user.domain.AccessTokenIssuer;
 import com.recall.user.domain.RefreshToken;
 import com.recall.user.domain.RefreshTokenRepository;
 import com.recall.user.domain.User;
+import com.recall.user.domain.UserErrorCode;
 import com.recall.user.domain.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 로그인 토큰 발급을 맡습니다 (docs/API_SPEC.md §0.2, §2). 개발용 로그인과 OAuth 로그인이 같은 발급 로직을 씁니다.
+ * 로그인 토큰 발급·재발급·폐기를 맡습니다 (docs/API_SPEC.md §0.2, §2). 개발용 로그인과 OAuth 로그인이 같은 발급 로직을 씁니다.
  */
 @Service
 public class AuthService {
@@ -60,6 +62,45 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(GlobalErrorCode.NOT_FOUND));
         return login(user);
+    }
+
+    /**
+     * Refresh Token으로 새 Access Token을 발급합니다 ({@code POST /api/auth/refresh}).
+     *
+     * <p>Refresh Token은 바꾸지 않습니다. 회전(부를 때마다 새로 발급)은 P1입니다.
+     *
+     * @param refreshToken 쿠키의 Refresh Token 원문. 쿠키가 없으면 {@code null}
+     * @throws BusinessException 쿠키가 없거나, DB에 없거나, 만료됐으면 401 {@code INVALID_REFRESH_TOKEN}
+     */
+    @Transactional(readOnly = true)
+    public TokenResponse refresh(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new BusinessException(UserErrorCode.INVALID_REFRESH_TOKEN);
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        RefreshToken stored = refreshTokenRepository.findByTokenHash(hash(refreshToken))
+                .filter(token -> token.getExpiresAt().isAfter(now))
+                .orElseThrow(() -> new BusinessException(UserErrorCode.INVALID_REFRESH_TOKEN));
+
+        Long userId = stored.getUser().getId();
+        return new TokenResponse(accessTokenIssuer.createAccessToken(userId),
+                accessTokenIssuer.accessTokenValiditySeconds());
+    }
+
+    /**
+     * 로그인한 사용자의 Refresh Token을 지웁니다 ({@code POST /api/auth/logout}).
+     *
+     * <p>쿠키가 없거나 이미 지워진 토큰이어도 성공으로 봅니다. 다른 사용자의 토큰은 지우지 않습니다.
+     * 이미 발급된 Access Token은 만료(30분)까지 유효합니다 (블랙리스트 없음).
+     *
+     * @param refreshToken 쿠키의 Refresh Token 원문. 쿠키가 없으면 {@code null}
+     */
+    @Transactional
+    public void logout(Long userId, String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return;
+        }
+        refreshTokenRepository.revokeToken(userId, hash(refreshToken));
     }
 
     private TokenIssueResult login(User user) {
