@@ -556,7 +556,7 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 - **정답과 O 기준은 없다.**
 - 열린 문제(현재·이전 학습 범위의 문제)가 아니면 403 `QUESTION_NOT_OPEN`.
-- **[확인 필요 11-4]** `type`의 값 목록(예: `REVIEW` 외)이 정의되어 있지 않다.
+- `type`: `NEW`(내가 이 문제에 답을 낸 적이 없음) / `REVIEW`(답을 낸 적이 있음. 채점 전인 풀이도 포함). 이전 범위에서 아직 안 푼 문제도 `NEW`다. 채점 전인 풀이가 있으면 `unfinishedAttemptId`에 그 id를 준다.
 
 ### POST /api/learning/questions/{questionId}/attempts
 
@@ -786,6 +786,5 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 
 | 번호 | 내용 | 관련 위치 |
 | --- | --- | --- |
-| 11-4 | `GET /api/learning/questions/{id}` 응답 `type`의 값 목록이 없다 (`REVIEW` 외) | §6 |
 | 11-5 | `meetingDate`는 "오늘 이후" — 오늘 포함 여부와 위반 시 오류 코드(`VALIDATION_ERROR`로 볼지)가 없다 | §5 |
 | 11-6 | P1 API 4개(`invite-code`, `members/me` 탈퇴, 지난 모임 목록, 모임 상세)의 요청·응답 본문이 없다 | §3, §5 |
