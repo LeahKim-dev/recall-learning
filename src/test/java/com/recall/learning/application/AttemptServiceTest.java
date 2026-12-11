@@ -12,6 +12,7 @@ import com.recall.learning.application.dto.SubmitAttemptResponse;
 import com.recall.learning.domain.AttemptStatus;
 import com.recall.learning.domain.Confidence;
 import com.recall.learning.domain.GradeResult;
+import com.recall.learning.domain.ReviewIntervalPolicy;
 import com.recall.learning.domain.ReviewState;
 import com.recall.learning.domain.ReviewStateRepository;
 import java.time.Instant;
@@ -206,6 +207,24 @@ class AttemptServiceTest extends LearningIntegrationTest {
         ReviewState after = state();
         assertThat(response.step()).isZero();
         assertThat(after.getNextReviewDate()).isEqualTo(before.getNextReviewDate());
+        assertThat(after.getVersion()).isEqualTo(before.getVersion() + 1);
+    }
+
+    @Test
+    void sameDayORegradeAtMaxStepStillBumpsReviewStateVersion() {
+        // 최대 단계에서 같은 날 O를 또 채점해도 단계, 복습일, 확신 오답이 모두 그대로다
+        for (int i = 0; i < ReviewIntervalPolicy.MAX_STEP; i++) {
+            grade(submit(Confidence.UNSURE).attemptId(), GradeResult.O);
+        }
+        ReviewState before = state();
+        assertThat(before.getStep()).isEqualTo(ReviewIntervalPolicy.MAX_STEP);
+
+        grade(submit(Confidence.UNSURE).attemptId(), GradeResult.O);
+
+        ReviewState after = state();
+        assertThat(after.getStep()).isEqualTo(before.getStep());
+        assertThat(after.getNextReviewDate()).isEqualTo(before.getNextReviewDate());
+        assertThat(after.isLastConfidentWrong()).isEqualTo(before.isLastConfidentWrong());
         assertThat(after.getVersion()).isEqualTo(before.getVersion() + 1);
     }
 
