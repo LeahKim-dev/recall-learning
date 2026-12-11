@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,6 +20,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -136,7 +138,8 @@ class GlobalExceptionHandlerTest {
     @Test
     void unsupportedMethodIsMethodNotAllowed() throws Exception {
         expectError(mockMvc.perform(delete("/test/business")), HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED",
-                "지원하지 않는 요청 방식입니다.");
+                "지원하지 않는 요청 방식입니다.")
+                .andExpect(header().string(HttpHeaders.ALLOW, "GET"));
     }
 
     @Test

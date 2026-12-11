@@ -84,7 +84,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
-        return respond(GlobalErrorCode.METHOD_NOT_ALLOWED, List.of());
+        // 405 응답에는 지원하는 메서드를 알리는 Allow 헤더를 붙인다 (예외의 getHeaders()에 들어 있음)
+        return ResponseEntity.status(GlobalErrorCode.METHOD_NOT_ALLOWED.status())
+                .headers(e.getHeaders())
+                .body(ErrorResponse.of(GlobalErrorCode.METHOD_NOT_ALLOWED));
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
