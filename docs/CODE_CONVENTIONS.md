@@ -60,7 +60,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | --- | --- |
 | `global/config` | `SecurityConfig`, `JpaAuditingConfig`, `ClockConfig`(`Clock` 빈) |
 | `global/entity` | `BaseEntity` ([ERD.md §2](ERD.md#2-공통-필드). 모든 Entity가 상속) |
-| `global/error` | `ErrorCode`(인터페이스), `BusinessException`, `ErrorResponse`, `GlobalExceptionHandler` |
+| `global/error` | `ErrorCode`(인터페이스), `GlobalErrorCode`(공통 오류 코드: `VALIDATION_ERROR`, `NOT_FOUND`, `CONCURRENT_MODIFICATION` 등), `BusinessException`, `ErrorResponse`, `GlobalExceptionHandler` |
 
 ### user (A)
 

@@ -127,6 +127,9 @@ server: {
 | 403 | OWN_GRADING_REQUIRED | 자기 채점을 끝내기 전에 남의 답을 보려 함 |
 | 404 | NOT_FOUND | 없는 대상 |
 | 404 | INVALID_INVITE_CODE | 초대 코드가 틀림 |
+| 405 | METHOD_NOT_ALLOWED | 경로가 지원하지 않는 HTTP 메서드. `Allow` 헤더에 지원하는 메서드 |
+| 415 | UNSUPPORTED_MEDIA_TYPE | 지원하지 않는 `Content-Type` (예: JSON 본문을 `text/plain`으로 보냄) |
+| 500 | INTERNAL_ERROR | 처리하지 못한 서버 오류(DB 오류 포함). 예외 내용은 응답에 넣지 않고 서버 로그에만 남긴다 |
 
 코드 문자열과 Java enum 상수 이름은 같게 둡니다 ([CODE_CONVENTIONS.md §4](CODE_CONVENTIONS.md#4-dto와-오류-코드)).
 
