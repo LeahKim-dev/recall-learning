@@ -1,7 +1,11 @@
 package com.recall.user.application;
 
+import com.recall.user.domain.User;
+import com.recall.user.domain.UserRepository;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 /**
@@ -11,19 +15,26 @@ import org.springframework.stereotype.Component;
  *
  * <p>공통 규칙: 권한은 부르는 쪽이 먼저 확인하고, 이 계약은 다시 확인하지 않습니다. 새 트랜잭션을 열지 않고
  * 부르는 쪽 트랜잭션에 참여합니다. 결과가 없으면 예외 대신 빈 결과를 돌려줍니다.
- *
- * <p>아직 구현 전입니다. 구현이 완성되기 전에는 부르는 쪽이 테스트에서 {@code @MockitoBean}으로 바꿔 넣고 개발합니다.
- * 구현 전에 부르면 {@link UnsupportedOperationException}이 납니다.
  */
 @Component
 public class UserProfileReader {
 
-    /** userId → 닉네임. 없는 id는 결과에서 빠집니다. */
-    public Map<Long, String> nicknames(Collection<Long> userIds) {
-        throw notImplemented();
+    private final UserRepository userRepository;
+
+    public UserProfileReader(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
-    private UnsupportedOperationException notImplemented() {
-        return new UnsupportedOperationException("UserProfileReader는 아직 구현 전입니다.");
+    /** userId → 닉네임. 없는 id는 결과에서 빠집니다. */
+    public Map<Long, String> nicknames(Collection<Long> userIds) {
+        var ids = userIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> result = new LinkedHashMap<>();
+        for (User user : userRepository.findAllById(ids)) {
+            result.put(user.getId(), user.getNickname());
+        }
+        return result;
     }
 }

@@ -100,7 +100,9 @@ recall-learning/
 │   ├─ global/config/SecurityConfig.java    보안 설정: 세션 없음(STATELESS), 공개 경로, JWT 필터 등록
 │   ├─ global/entity/BaseEntity.java        공통 필드 id, createdAt, updatedAt (ERD.md §2)
 │   ├─ global/error/                        공통 오류 응답과 예외 처리 (CODE_CONVENTIONS.md §4)
-│   ├─ user/domain/UserErrorCode.java       인증 오류 코드 (401)
+│   ├─ user/domain/                         User, RefreshToken(해시만 저장)과 Repository, 인증 오류 코드 UserErrorCode (401)
+│   ├─ user/application/                    AuthService(토큰 발급), DevUserSeeder(local 전용 DEV 사용자 시드)
+│   ├─ user/presentation/                   DevLoginController(local 전용 /dev/login)
 │   ├─ user/infrastructure/jwt/             Access Token 발급·검증과 인증 필터 (JwtProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint)
 │   ├─ study/domain/StudyErrorCode.java     스터디 권한 오류 코드 (403)
 │   ├─ study/application/, meeting/application/   도메인 간 계약 StudyAccessReader, OpenRangeReader와 dto (ARCHITECTURE.md §6)
@@ -123,6 +125,8 @@ recall-learning/
 │   ├─ global/error/GlobalExceptionHandlerTest.java
 │   ├─ learning/domain/, learning/infrastructure/   learning 도메인 규칙 단위 테스트와 Repository·동시 제출 테스트
 │   ├─ study/domain/StudyErrorCodeTest.java
+│   ├─ user/application/UserProfileReaderTest.java
+│   ├─ user/presentation/DevLoginControllerTest.java
 │   └─ user/infrastructure/jwt/JwtProviderTest.java
 ├─ src/test/resources/config/application.yml 테스트 전용 jwt.secret (실제 비밀값 아님)
 ├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
@@ -152,8 +156,8 @@ recall-learning/
 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth (P1, 10-2) | 아직 없음 |
 
 - **`.env`를 읽는 방법:** Docker Compose는 같은 폴더의 `.env`를 자동으로 읽습니다. 애플리케이션은 `local` 프로필일 때 `application-local.yml`의 `spring.config.import: optional:file:.env[.properties]`로 읽습니다. 실행 위치(작업 디렉터리)가 프로젝트 루트여야 합니다.
-- **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다. `jwt.secret`은 `src/test/resources/config/application.yml`의 테스트 전용 값을 씁니다(실제 비밀값 아님). 예외로 `local` 프로필을 켜는 테스트(`SecurityConfigTest.LocalProfile`)는 `.env`가 있으면 읽지만, DB를 쓰지 않고 `jwt.secret`도 테스트 값으로 덮어써서 결과에 영향이 없습니다.
-- 토큰 수명은 Access 30분, Refresh 14일이다 (10-1). 설정값으로 둔다.
+- **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다. `jwt.secret`은 `src/test/resources/config/application.yml`의 테스트 전용 값을 씁니다(실제 비밀값 아님). 예외로 `local` 프로필을 켜는 테스트(`SecurityConfigTest.LocalProfile`, `DevLoginControllerTest.LocalProfile`)는 `.env`가 있으면 읽지만, DB는 Testcontainers 접속 정보가 우선하고 `jwt.secret`도 테스트 값으로 덮어써서 결과에 영향이 없습니다.
+- 토큰 수명은 Access 30분, Refresh 14일이다 (10-1). `application.yml`의 `jwt.access-token-validity`, `jwt.refresh-token-validity`로 둔다.
 - 각 OAuth 제공자 콘솔에 돌아오는 주소를 등록해야 한다. 로컬 주소는 Vite proxy 기준 `http://localhost:5173/login/oauth2/code/{provider}`이고, 콘솔 앱 등록과 값 관리는 A가 한다 ([API_SPEC.md §2](API_SPEC.md#2-회원-oauth-로그인)).
 
 ## 6. 실행 방법
@@ -187,7 +191,11 @@ docker compose down -v          # 중지하고 데이터까지 삭제 (DB를 처
 
 - 정상이면 로그에 `The following 1 profile is active: "local"`, Flyway `Successfully validated`, `Tomcat started on port 8080`이 나옵니다.
 - `.env`에 `JWT_SECRET`(32바이트 이상)이 없으면 뜨지 않습니다(§5).
-- `/api/**`는 로그인이 필요해서 토큰 없이 부르면 `401`과 `{ code, message, details }` 형식의 오류 응답이 옵니다. 토큰을 받는 로그인 API는 아직 없습니다.
+- `/api/**`는 로그인이 필요해서 토큰 없이 부르면 `401`과 `{ code, message, details }` 형식의 오류 응답이 옵니다.
+- **개발용 로그인 (`local` 프로필 전용):** 서버가 뜰 때 가상 구성원 `seed-1`~`seed-4`(`provider = DEV`)가 없으면 만들고, 로그에 `/dev/login용 DEV 사용자: seed-1(개발용1) → userId 1, ...`처럼 id를 남깁니다. id는 로컬 DB마다 다를 수 있으니 로그로 확인합니다.
+  - `POST /dev/login` 본문 `{ "userId": 1 }` → `{ "accessToken": "...", "expiresIn": 1800 }`과 Refresh Token 쿠키. 이후 요청에 `Authorization: Bearer {accessToken}`을 붙입니다.
+  - Access Token은 30분 뒤 만료됩니다. 그때는 `/dev/login`을 다시 부릅니다.
+  - 여러 사람이 필요한 기능(토론 후보 등)은 DEV 사용자마다 로그인해 각자 토큰으로 요청합니다. 스터디 가입 같은 데이터도 그 토큰으로 API를 불러 만듭니다.
 - 8080을 다른 프로그램이 쓰고 있으면 `./gradlew bootRun --args='--server.port=18080'`처럼 포트를 바꿔 실행합니다.
 - IntelliJ에서 실행할 때: Run Configuration의 Active profiles에 `local`, Working directory는 프로젝트 루트.
 - 로컬 MySQL 없이 띄우려면 `./gradlew bootTestRun` (Testcontainers MySQL 사용, 종료하면 데이터가 사라짐).
