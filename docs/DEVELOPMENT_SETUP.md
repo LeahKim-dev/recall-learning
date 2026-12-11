@@ -123,7 +123,7 @@ recall-learning/
 │   ├─ global/config/JpaAuditingConfigTest.java
 │   ├─ global/config/SecurityConfigTest.java
 │   ├─ global/error/GlobalExceptionHandlerTest.java
-│   ├─ learning/domain/, learning/infrastructure/   learning 도메인 규칙 단위 테스트와 Repository·동시 제출 테스트
+│   ├─ learning/domain/, learning/application/, learning/infrastructure/   learning 도메인 규칙 단위 테스트, 계약 테스트와 Repository·동시 제출 테스트
 │   ├─ study/domain/StudyErrorCodeTest.java
 │   ├─ user/application/UserProfileReaderTest.java
 │   ├─ user/presentation/DevLoginControllerTest.java

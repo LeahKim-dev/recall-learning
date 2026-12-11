@@ -172,7 +172,7 @@ public record FirstAttemptStatInfo(Long questionId, int firstAttempts, int oCoun
 | 첫 풀이 통계 | meeting → learning (B) | `LearningStatReader.firstAttemptStats(studyId, questionIds)` → `List<FirstAttemptStatInfo>`(`questionIds` 순서, 푼 사람이 없어도 0으로 포함). 문제별 집계만 주고, 정답률과 후보 사유는 meeting이 계산한다 |
 | 범위 진행 현황 | meeting → learning (B) | `LearningStatReader.completedCountByMember(studyId, questionIds)` → `Map<Long, Integer>`(userId → 첫 풀이 채점 완료 수). ACTIVE 구성원은 0이어도 모두 포함 |
 | 학습 시작 여부 | meeting → learning (B) | `LearningStatReader.hasAnyAttempt(questionIds)` → `boolean`(제출 기록이 하나라도 있으면 true). 모임 범위 변경·취소의 `LEARNING_STARTED` 판단에 쓴다. 문제는 한 모임의 범위에만 들어가고 범위에 든 뒤에야 풀 수 있어서 `studyId` 없이 `questionIds`만 받는다 |
-| 공동 복습 반영 | meeting → learning (B) | `ReviewScheduleWriter.pullForwardReview(studyId, questionId, LocalDate latest)` → 바꾼 인원 수. 그 문제의 복습 상태가 있는 ACTIVE 구성원만 다음 복습일을 `min(기존, latest)`로 바꾸고 단계는 유지한다 |
+| 공동 복습 반영 | meeting → learning (B) | `ReviewScheduleWriter.pullForwardReview(studyId, questionId, LocalDate latest)` → 바꾼 인원 수. 그 문제의 복습 상태가 있는 ACTIVE 구성원만 다음 복습일을 `min(기존, latest)`로 바꾸고 단계는 유지한다. `latest`는 모임 완료일 + 3일이며, 부르는 meeting이 계산해 넘긴다 (learning은 더하지 않는다) |
 
 - `LearningStatReader`의 통계는 **ACTIVE 구성원의 기록만** 센다. 탈퇴한 사람의 기록이 토론 후보 계산에 남지 않게 하기 위해서다. 단 `hasAnyAttempt`는 예외로, 채점 여부와 구성원 상태에 상관없이 **모든 제출 기록**을 센다. "기록이 생겼으니 범위를 바꾸지 않는다"가 목적이라 채점 전 풀이와 탈퇴한 사람의 풀이도 포함한다.
 - `hasAnyAttempt`를 확인한 직후 누군가 제출하는 경우는 MVP에서 받아들인다 (그 사이는 짧다).
