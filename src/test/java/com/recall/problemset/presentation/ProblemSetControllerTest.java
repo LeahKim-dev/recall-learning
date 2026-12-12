@@ -121,6 +121,21 @@ class ProblemSetControllerTest {
     }
 
     @Test
+    void questionTextFitsMysqlTextUpTo65535Bytes() throws Exception {
+        String max = "a".repeat(com.recall.problemset.domain.ProblemSetValidator.MAX_TEXT_BYTES);
+        upload(member, studyId, json(Map.of("title", "긴 문제", "questions", List.of(question(max, max, max)))))
+                .andExpect(status().isCreated());
+
+        String over = "가".repeat(22_000); // 약 66KB: 1MB 제한에는 걸리지 않지만 TEXT에는 들어가지 않는다
+        upload(member, studyId, json(Map.of("title", "너무 긴 문제", "questions", List.of(question(over, "정답", "기준")))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PROBLEM_SET"))
+                .andExpect(jsonPath("$.details[0].index").value(1))
+                .andExpect(jsonPath("$.details[0].field").value("question"));
+        assertThat(countProblemSets(studyId)).isEqualTo(1);
+    }
+
+    @Test
     void malformedJsonIsInvalidProblemSet() throws Exception {
         upload(member, studyId, "{ \"title\": \"제목\", \"questions\": [ ")
                 .andExpect(status().isBadRequest())

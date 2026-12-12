@@ -54,6 +54,17 @@ class ProblemSetValidatorTest {
     }
 
     @Test
+    void questionTextMustFitInMysqlText() {
+        String maxAscii = "a".repeat(ProblemSetValidator.MAX_TEXT_BYTES);
+        assertThat(ProblemSetValidator.validate("제목", List.of(new Q(maxAscii, maxAscii, maxAscii)))).isEmpty();
+
+        // 한글은 UTF-8로 3바이트라 21,846자면 65,538바이트 (글자 수가 아니라 바이트로 센다)
+        String overKorean = "가".repeat(21_846);
+        assertThat(ProblemSetValidator.validate("제목", List.of(VALID, new Q("질문", overKorean, "기준"))))
+                .containsExactly(new Violation(2, "answer", "너무 깁니다. UTF-8 기준 65535바이트 이하여야 합니다."));
+    }
+
+    @Test
     void questionCountMustBeBetween1And200() {
         assertThat(ProblemSetValidator.validate("제목", null))
                 .containsExactly(new Violation(null, "questions", "필수 항목입니다."));
