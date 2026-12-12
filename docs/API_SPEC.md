@@ -300,6 +300,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 - 200: `GET /api/studies/{studyId}`와 같은 응답.
 - 404 `INVALID_INVITE_CODE`, 400 `ALREADY_IN_STUDY`.
 - 초대 코드는 앞뒤 공백을 지우고 대문자로 바꿔 찾는다. 소문자로 입력해도 가입된다.
+- 소속 여부를 초대 코드보다 먼저 확인한다. 이미 스터디에 속해 있으면 코드가 틀려도 400 `ALREADY_IN_STUDY`다.
 
 ### GET /api/studies/{studyId}
 
