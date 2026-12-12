@@ -4,7 +4,7 @@ import com.recall.global.error.BusinessException;
 import com.recall.global.error.GlobalErrorCode;
 import com.recall.study.application.StudyAccessReader;
 import com.recall.user.application.dto.MeResponse;
-import com.recall.user.application.dto.OAuthProfile;
+import com.recall.user.domain.OAuthProfile;
 import com.recall.user.domain.User;
 import com.recall.user.domain.UserRepository;
 import java.time.Clock;
@@ -36,8 +36,8 @@ public class UserService {
      * 소셜 로그인 사용자를 (provider, providerId)로 찾고, 없으면 만듭니다(=가입). 찾은 사용자는 email만 바꾸고 닉네임은 그대로 둡니다.
      *
      * <p>같은 계정이 동시에 처음 로그인하면 둘 중 하나는 고유 제약 위반({@code DataIntegrityViolationException})으로 이
-     * 트랜잭션이 롤백됩니다. 부르는 쪽이 트랜잭션 밖에서 잡아 이 메서드를 한 번 더 부르면 새 트랜잭션에서 먼저 만들어진 사용자를
-     * 찾습니다 (docs/API_SPEC.md §2).
+     * 트랜잭션이 롤백됩니다. {@link OAuthLoginService}가 트랜잭션 밖에서 잡아 이 메서드를 한 번 더 부르면 새 트랜잭션에서 먼저
+     * 만들어진 사용자를 찾습니다 (docs/API_SPEC.md §2).
      *
      * @return 사용자 id
      */

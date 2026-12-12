@@ -101,10 +101,10 @@ recall-learning/
 │   ├─ global/entity/BaseEntity.java        공통 필드 id, createdAt, updatedAt (ERD.md §2)
 │   ├─ global/error/                        공통 오류 응답과 예외 처리 (CODE_CONVENTIONS.md §4)
 │   ├─ user/domain/                         User, RefreshToken(해시만 저장)과 Repository, 인증 오류 코드 UserErrorCode (401)
-│   ├─ user/application/                    AuthService(토큰 발급·재발급·폐기), UserService(내 정보, 소셜 로그인 사용자 등록), DevUserSeeder(local 전용 DEV 사용자 시드)
-│   ├─ user/presentation/                   AuthController(/api/auth/refresh, /api/auth/logout), UserController(/api/users/me), DevLoginController(local 전용 /dev/login)
+│   ├─ user/application/                    AuthService(토큰 발급·재발급·폐기), UserService(내 정보, 소셜 로그인 사용자 등록), OAuthLoginService(소셜 로그인), DevUserSeeder(local 전용 DEV 사용자 시드)
+│   ├─ user/presentation/                   AuthController(/api/auth/refresh, /api/auth/logout), UserController(/api/users/me), DevLoginController(local 전용 /dev/login), 소셜 로그인 성공·실패 처리(OAuth2SuccessHandler, OAuth2FailureHandler)
 │   ├─ user/infrastructure/jwt/             Access Token 발급·검증과 인증 필터 (JwtProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint)
-│   ├─ user/infrastructure/oauth/           소셜 로그인 (CustomOAuth2UserService, OAuthAttributes, OAuth2SuccessHandler, OAuth2FailureHandler, HttpCookieOAuth2AuthorizationRequestRepository)
+│   ├─ user/infrastructure/oauth/           소셜 로그인 외부 연동 (CustomOAuth2UserService, OAuthAttributes, HttpCookieOAuth2AuthorizationRequestRepository)
 │   ├─ study/domain/, study/infrastructure/   Study, StudyMember와 Repository, 초대 코드 생성 InviteCodeGenerator, StudyErrorCode (ERD.md §3)
 │   ├─ study/presentation/, study/application/   StudyController(/api/studies, /join, /{studyId}), StudyService와 dto
 │   ├─ study/application/, meeting/application/   도메인 간 계약 StudyAccessReader, OpenRangeReader와 dto (ARCHITECTURE.md §6)
@@ -130,11 +130,11 @@ recall-learning/
 │   ├─ learning/domain/, learning/application/, learning/infrastructure/, learning/presentation/   learning 도메인 규칙 단위 테스트, 계약·AttemptService·오늘의 학습 테스트, Repository·동시 제출·동시 채점 테스트, 풀이·오늘의 학습 API 테스트
 │   ├─ problemset/application/, problemset/domain/   problemset 계약 통합 테스트(트랜잭션 밖에서 실행)와 오류 코드 테스트
 │   ├─ study/domain/, study/application/, study/infrastructure/, study/presentation/   study 도메인 단위 테스트, 계약·서비스·동시 가입 테스트, Repository 테스트, API 테스트
-│   ├─ user/application/UserProfileReaderTest.java, UserServiceNicknameTest.java
-│   ├─ user/presentation/AuthControllerTest.java, DevLoginControllerTest.java, UserControllerTest.java
+│   ├─ user/application/UserProfileReaderTest.java, UserServiceNicknameTest.java, OAuthLoginServiceTest.java(가입·재로그인·동시 첫 로그인), OAuthLoginServiceRetryTest.java
+│   ├─ user/presentation/AuthControllerTest.java, DevLoginControllerTest.java, UserControllerTest.java, GoogleOAuthLoginTest.java(Google 로그인 흐름)
 │   ├─ user/infrastructure/jwt/JwtProviderTest.java
-│   └─ user/infrastructure/oauth/           Google 로그인 흐름(GoogleOAuthLoginTest), 사용자 찾기·만들기와 동시 첫 로그인, 쿠키 저장, 프로필 변환
-├─ src/test/resources/config/application.yml 테스트 전용 jwt.secret (실제 비밀값 아님)
+│   └─ user/infrastructure/oauth/           프로필 변환(OAuthAttributesTest, CustomOAuth2UserServiceTest), 쿠키 저장
+├─ src/test/resources/config/application.yml 테스트 전용 jwt.secret, 가짜 Google 클라이언트 값 (실제 비밀값 아님)
 ├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
 ├─ .github/workflows/pr-automation.yml      PR 영역 라벨·담당자 자동 지정
 ├─ scripts/setup-labels.sh                  라벨 정의 (CONVENTIONS.md §5)

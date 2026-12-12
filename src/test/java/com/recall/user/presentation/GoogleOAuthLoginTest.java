@@ -1,19 +1,22 @@
-package com.recall.user.infrastructure.oauth;
+package com.recall.user.presentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.recall.TestcontainersConfiguration;
+import com.recall.user.domain.OAuthProfile;
 import com.recall.user.domain.Provider;
 import com.recall.user.domain.User;
 import com.recall.user.domain.UserRepository;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +27,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +43,9 @@ import org.springframework.web.util.UriComponentsBuilder;
 @AutoConfigureMockMvc
 @Transactional
 class GoogleOAuthLoginTest {
+
+    /** OAuth 진행 상태 쿠키 (infrastructure의 HttpCookieOAuth2AuthorizationRequestRepository). */
+    private static final String STATE_COOKIE = "oauth2_auth_request";
 
     @Autowired
     private MockMvc mockMvc;
@@ -91,25 +99,31 @@ class GoogleOAuthLoginTest {
     @Test
     void callbackWithWrongStateGoesToLoginError() throws Exception {
         MvcResult start = mockMvc.perform(get("/oauth2/authorization/google")).andReturn();
-        Cookie stateCookie = start.getResponse().getCookie(HttpCookieOAuth2AuthorizationRequestRepository.COOKIE_NAME);
+        Cookie stateCookie = start.getResponse().getCookie(STATE_COOKIE);
 
         mockMvc.perform(get("/login/oauth2/code/google").param("code", "abc").param("state", "forged")
                         .cookie(stateCookie))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/login?error"));
+                .andExpect(redirectedUrl("/login?error"))
+                // 진행 쿠키는 Spring이 돌아온 요청을 처리하면서 지운다 (실패 처리기가 따로 지우지 않음)
+                .andExpect(header().string(HttpHeaders.SET_COOKIE,
+                        org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.startsWith(STATE_COOKIE + "=;"),
+                                org.hamcrest.Matchers.containsString("Max-Age=0"))));
     }
 
     @Test
     void userCancelledAtGoogleGoesToLoginError() throws Exception {
         MvcResult start = mockMvc.perform(get("/oauth2/authorization/google")).andReturn();
-        Cookie stateCookie = start.getResponse().getCookie(HttpCookieOAuth2AuthorizationRequestRepository.COOKIE_NAME);
+        Cookie stateCookie = start.getResponse().getCookie(STATE_COOKIE);
         String state = UriComponentsBuilder.fromUriString(start.getResponse().getHeader(HttpHeaders.LOCATION))
                 .build().getQueryParams().getFirst("state");
 
         mockMvc.perform(get("/login/oauth2/code/google").param("error", "access_denied").param("state", state)
                         .cookie(stateCookie))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/login?error"));
+                .andExpect(redirectedUrl("/login?error"))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE,
+                        org.hamcrest.Matchers.startsWith(STATE_COOKIE + "=;")));
     }
 
     @Test
@@ -119,8 +133,11 @@ class GoogleOAuthLoginTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        successHandler.onAuthenticationSuccess(request, response,
-                new TestingAuthenticationToken(String.valueOf(user.getId()), null));
+        // CustomOAuth2UserService가 만드는 인증 정보와 같은 모양: 이미 가입한 사용자의 프로필
+        var principal = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                new OAuthProfile(Provider.GOOGLE, user.getProviderId(), "jiwoo@example.com", "바뀐 이름").toAttributes(),
+                OAuthProfile.PROVIDER_ID);
+        successHandler.onAuthenticationSuccess(request, response, new TestingAuthenticationToken(principal, null));
 
         assertThat(response.getRedirectedUrl()).isEqualTo("/login/success");
         String setCookie = response.getHeader(HttpHeaders.SET_COOKIE);
@@ -131,7 +148,9 @@ class GoogleOAuthLoginTest {
         mockMvc.perform(post("/api/auth/refresh").cookie(new Cookie("refresh_token", refreshToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty());
-        assertThat(userRepository.findById(user.getId()).orElseThrow().getLastLoginAt())
-                .isAfter(LocalDateTime.now(clock).minusMinutes(1));
+        User after = userRepository.findById(user.getId()).orElseThrow();
+        assertThat(after.getLastLoginAt()).isAfter(LocalDateTime.now(clock).minusMinutes(1));
+        assertThat(after.getNickname()).isEqualTo("지우");
+        assertThat(after.getEmail()).isEqualTo("jiwoo@example.com");
     }
 }

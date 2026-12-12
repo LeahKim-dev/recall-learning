@@ -1,6 +1,6 @@
 package com.recall.user.infrastructure.oauth;
 
-import com.recall.user.application.dto.OAuthProfile;
+import com.recall.user.domain.OAuthProfile;
 import com.recall.user.domain.Provider;
 import java.util.Map;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;

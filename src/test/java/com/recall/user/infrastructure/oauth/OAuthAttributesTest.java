@@ -3,7 +3,7 @@ package com.recall.user.infrastructure.oauth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.recall.user.application.dto.OAuthProfile;
+import com.recall.user.domain.OAuthProfile;
 import com.recall.user.domain.Provider;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
