@@ -203,7 +203,7 @@ class ProblemSetControllerTest {
                 .andExpect(jsonPath("$[1].questionCount").value(3))
                 .andExpect(jsonPath("$[1].inUse").value(false))
                 .andExpect(jsonPath("$[1].createdAt").value(org.hamcrest.Matchers.matchesPattern(
-                        "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?\\+09:00")));
+                        "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+09:00")));
     }
 
     @Test

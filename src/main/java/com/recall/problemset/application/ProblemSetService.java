@@ -15,6 +15,7 @@ import com.recall.problemset.domain.QuestionCount;
 import com.recall.problemset.domain.QuestionRepository;
 import com.recall.study.application.StudyAccessReader;
 import com.recall.user.application.UserProfileReader;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -78,7 +79,9 @@ public class ProblemSetService {
         return problemSets.stream()
                 .map(ps -> new ProblemSetSummaryResponse(ps.getId(), ps.getTitle(),
                         nicknames.get(ps.getUploaderId()), counts.getOrDefault(ps.getId(), 0L), ps.isInUse(),
-                        ps.getCreatedAt().atZone(ClockConfig.SERVICE_ZONE).toOffsetDateTime()))
+                        // 명세 형식(초까지)으로 자른다. DB는 DATETIME(6) 그대로 (docs/API_SPEC.md §0)
+                        ps.getCreatedAt().truncatedTo(ChronoUnit.SECONDS).atZone(ClockConfig.SERVICE_ZONE)
+                                .toOffsetDateTime()))
                 .toList();
     }
 }
