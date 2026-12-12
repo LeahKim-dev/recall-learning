@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 /**
- * 권한 오류 코드가 API 명세의 상태와 코드 문자열과 같은지 확인합니다 (docs/API_SPEC.md §0.4).
+ * 스터디 오류 코드가 API 명세의 상태와 코드 문자열과 같은지 확인합니다 (docs/API_SPEC.md §0.4).
  */
 class StudyErrorCodeTest {
 
@@ -21,5 +21,17 @@ class StudyErrorCodeTest {
         assertThat(StudyErrorCode.NOT_STUDY_LEADER.status()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(StudyErrorCode.NOT_STUDY_LEADER.code()).isEqualTo("NOT_STUDY_LEADER");
         assertThat(StudyErrorCode.NOT_STUDY_LEADER.message()).isEqualTo("스터디장만 할 수 있습니다.");
+    }
+
+    @Test
+    void alreadyInStudyIsBadRequest() {
+        assertThat(StudyErrorCode.ALREADY_IN_STUDY.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(StudyErrorCode.ALREADY_IN_STUDY.code()).isEqualTo("ALREADY_IN_STUDY");
+    }
+
+    @Test
+    void invalidInviteCodeIsNotFound() {
+        assertThat(StudyErrorCode.INVALID_INVITE_CODE.status()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(StudyErrorCode.INVALID_INVITE_CODE.code()).isEqualTo("INVALID_INVITE_CODE");
     }
 }
