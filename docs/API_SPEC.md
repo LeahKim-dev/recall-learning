@@ -255,6 +255,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 
 - 스터디가 없으면 `"study": null`. 화면은 이 값으로 "스터디 만들기/가입" 화면을 보여 준다.
 - `study`는 user의 application이 study의 `StudyAccessReader.currentMembership(userId)`를 불러 채운다. 읽기 계약은 방향 제한이 없다 ([ARCHITECTURE.md §6](ARCHITECTURE.md#6-의존-방향과-도메인-간-계약)).
+- `provider`는 제공자 이름의 소문자다(`google`, `naver`, `kakao`, 개발용 사용자는 `dev`). 토큰의 사용자가 없으면 404 `NOT_FOUND`.
 
 ### PATCH /api/users/me (P1)
 
