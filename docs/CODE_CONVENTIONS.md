@@ -102,7 +102,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | presentation | `LearningController` (`/api/learning/today`, `/questions/{id}`, `/questions/{id}/attempts`, `/questions/{id}/first-answers`), `AttemptController` (`/api/attempts/{id}`, `/grade`) |
 | application | `TodayLearningService`, `AttemptService`(제출, 조회, 채점), `FirstAnswerService`, `LearningStatReader`(계약: 첫 풀이 통계, 구성원별 완료 수, 학습 시작 여부), `ReviewScheduleWriter`(계약: 공동 복습 반영) |
 | application/dto | `TodayLearningResponse`, `QuestionToSolveResponse`, `SubmitAttemptRequest`, `SubmitAttemptResponse`, `AttemptResponse`, `GradeRequest`, `GradeResponse`, `FirstAnswersResponse`, `FirstAttemptStatInfo` |
-| domain | `Attempt`, `ReviewState`, `Confidence`, `AttemptStatus`, `GradeResult`, `ReviewIntervalPolicy`(3·7·14·30·60일), `DailyQuotaCalculator`(권장량), `AttemptRepository`, `ReviewStateRepository`, `LearningErrorCode` |
+| domain | `Attempt`, `ReviewState`, `Confidence`, `AttemptStatus`, `GradeResult`, `ReviewIntervalPolicy`(3·7·14·30·60일), `DailyQuotaCalculator`(권장량), `ReviewReason`(복습 사유), `AttemptRepository`, `ReviewStateRepository`, `LearningErrorCode` |
 | infrastructure | `AttemptJpaRepository`, `ReviewStateJpaRepository` |
 
 ### meeting (C)

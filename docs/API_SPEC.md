@@ -533,6 +533,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - 요청할 때마다 계산한다 (자정 일괄 갱신 없음, 기획서 8.2).
+- 경로에 스터디 id가 없어 요청한 사람이 속한 스터디로 계산한다. 속한 스터디가 없으면 403 `NOT_STUDY_MEMBER`.
 - `newLearning`은 **현재 범위만** 다룬다. 진행 중인 모임이 없으면 `meeting`과 `newLearning`은 `null`.
 - 여기서 "풀었다"는 **첫 답안을 제출했다**(풀이 기록이 생겼다)는 뜻이다. 채점 전인 풀이는 `unfinishedAttempts`로 따로 나오므로 신규 문제로 다시 나오지 않는다.
 - `remaining`: 현재 범위에서 아직 풀지 않은 문제 수 (지금 시점).
@@ -547,10 +548,12 @@ items            = 범위 순서대로 아직 안 푼 문제 중 앞에서 max(r
 ```
 
 - `daysLeft`가 0 이하(모임 당일 또는 지남)이면 `recommendedToday`는 `null`이고 `remaining`만 보여 준다. 이때 `items`는 기본 20개까지 보여 준다.
-- 더 풀고 싶으면 `?newLimit=20`처럼 개수를 정해 요청한다. 이때는 위 계산 대신 아직 안 푼 문제 중 앞에서 `newLimit`개를 준다.
+- 더 풀고 싶으면 `?newLimit=20`처럼 개수를 정해 요청한다. 이때는 위 계산 대신 아직 안 푼 문제 중 앞에서 `newLimit`개를 준다. `newLimit`과 아래 `carryOverLimit`은 1~100이고, 벗어나면 400 `VALIDATION_ERROR`.
 - `carryOver`: 이전 범위에서 아직 한 번도 풀지 않은 문제 (기획서 6.4). 권장량 계산에는 넣지 않고 따로 보여 준다. 기본 20개까지, `?carryOverLimit=`로 조절한다.
-- `review.items` 순서: 확신 오답 → 오래 지난 문제 → 문제 id 순. 최대 50개.
-- `unfinishedAttempts`: 답안은 냈지만 채점하지 않은 풀이. 화면은 이것부터 이어서 하게 한다.
+- `review`: 복습 예정일이 오늘이거나 지난 문제. 채점 전 풀이가 있는 문제는 `unfinishedAttempts`로만 나오고 여기서는 빠진다(`dueCount`에도 넣지 않는다). `dueCount`는 전체 수, `items`는 최대 50개.
+- `review.items` 순서: 확신 오답 → 오래 지난 문제 → 문제 id 순.
+- `review.items[].reason`: `CONFIDENT_WRONG`(마지막 채점이 확신 오답) / `OVERDUE`(예정일이 지남) / `DUE_TODAY`(예정일이 오늘). 확신 오답이면 날짜와 상관없이 `CONFIDENT_WRONG`이다.
+- `unfinishedAttempts`: 답안은 냈지만 채점하지 않은 풀이를 제출한 순서로. 화면은 이것부터 이어서 하게 한다.
 
 ### GET /api/learning/questions/{questionId}
 

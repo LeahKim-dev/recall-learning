@@ -27,4 +27,10 @@ public interface AttemptRepository {
 
     /** 그 문제들에 제출 기록이 하나라도 있는지(채점 전·탈퇴자 포함). */
     boolean existsByQuestionIdIn(Collection<Long> questionIds);
+
+    /** 그 사용자가 {@code questionIds} 중 풀기 시작한 문제와 첫 답안을 낸 시각. 한 번도 풀지 않은 문제는 결과에 없습니다. */
+    List<FirstAttemptStart> findFirstAttemptStarts(Long userId, Collection<Long> questionIds);
+
+    /** 그 사용자의 채점하지 않은 풀이를 제출 순서로. */
+    List<OpenAttemptSummary> findOpenAttemptSummaries(Long userId);
 }
