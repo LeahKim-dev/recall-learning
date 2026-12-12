@@ -146,6 +146,30 @@ class ProblemSetControllerTest {
     }
 
     @Test
+    void nonJsonContentTypeIsUnsupportedMediaType() throws Exception {
+        // 본문을 직접 읽어도 다른 API와 같이 415 (docs/API_SPEC.md §0.4)
+        String body = json(Map.of("title", "제목", "questions", List.of(question("q", "a", "c"))));
+        mockMvc.perform(post("/api/studies/{id}/problem-sets", studyId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member))
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content(body))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+        mockMvc.perform(post("/api/studies/{id}/problem-sets", studyId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member))
+                        .content(body))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+        mockMvc.perform(post("/api/studies/{id}/problem-sets", studyId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(member))
+                        .contentType("application/json;charset=UTF-8")
+                        .content(body))
+                .andExpect(status().isCreated());
+
+        assertThat(countProblemSets(studyId)).isEqualTo(1);
+    }
+
+    @Test
     void bodyOver1MbIsInvalidProblemSet() throws Exception {
         String padding = "가".repeat(ProblemSetController.MAX_UPLOAD_BYTES / 3 + 1); // UTF-8 한글 3바이트
         String body = json(Map.of("title", "큰 문제집", "questions", List.of(question(padding, "정답", "기준"))));

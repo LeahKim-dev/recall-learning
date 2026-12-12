@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +28,9 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>업로드 본문은 {@code @RequestBody}로 받지 않고 직접 읽습니다. 요청 크기 1MB 제한(10-3)을 본문을 메모리에 다 올리기 전에
  * 확인하고, JSON 문법 오류와 크기 초과를 공통 {@code VALIDATION_ERROR}가 아니라 명세의 {@code INVALID_PROBLEM_SET}으로
  * 돌려주기 위해서입니다.
+ *
+ * <p>본문을 직접 읽으면 Spring이 {@code Content-Type}을 확인하지 않으므로 {@code consumes}로 JSON만 받습니다. 다른 타입은
+ * 다른 API와 같이 415 {@code UNSUPPORTED_MEDIA_TYPE}입니다 (docs/API_SPEC.md §0.4).
  */
 @RestController
 public class ProblemSetController {
@@ -42,7 +46,7 @@ public class ProblemSetController {
         this.jsonMapper = jsonMapper;
     }
 
-    @PostMapping("/api/studies/{studyId}/problem-sets")
+    @PostMapping(path = "/api/studies/{studyId}/problem-sets", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ProblemSetResponse> upload(@AuthenticationPrincipal Long userId,
                                                      @PathVariable Long studyId,
                                                      HttpServletRequest request) throws IOException {
