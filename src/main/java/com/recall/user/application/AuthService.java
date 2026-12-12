@@ -65,6 +65,18 @@ public class AuthService {
     }
 
     /**
+     * 소셜 로그인에 성공한 사용자에게 토큰을 발급합니다 ({@code OAuth2SuccessHandler}). 사용자는 바로 앞에서 찾거나 만들었습니다.
+     *
+     * @throws BusinessException 없는 사용자면 404 {@code NOT_FOUND}
+     */
+    @Transactional
+    public TokenIssueResult oauthLogin(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(GlobalErrorCode.NOT_FOUND));
+        return login(user);
+    }
+
+    /**
      * Refresh Token으로 새 Access Token을 발급합니다 ({@code POST /api/auth/refresh}).
      *
      * <p>Refresh Token은 바꾸지 않습니다. 회전(부를 때마다 새로 발급)은 P1입니다.
