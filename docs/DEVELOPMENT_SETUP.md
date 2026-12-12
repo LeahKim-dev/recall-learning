@@ -101,8 +101,8 @@ recall-learning/
 │   ├─ global/entity/BaseEntity.java        공통 필드 id, createdAt, updatedAt (ERD.md §2)
 │   ├─ global/error/                        공통 오류 응답과 예외 처리 (CODE_CONVENTIONS.md §4)
 │   ├─ user/domain/                         User, RefreshToken(해시만 저장)과 Repository, 인증 오류 코드 UserErrorCode (401)
-│   ├─ user/application/                    AuthService(토큰 발급·재발급·폐기), DevUserSeeder(local 전용 DEV 사용자 시드)
-│   ├─ user/presentation/                   AuthController(/api/auth/refresh, /api/auth/logout), DevLoginController(local 전용 /dev/login)
+│   ├─ user/application/                    AuthService(토큰 발급·재발급·폐기), UserService(내 정보), DevUserSeeder(local 전용 DEV 사용자 시드)
+│   ├─ user/presentation/                   AuthController(/api/auth/refresh, /api/auth/logout), UserController(/api/users/me), DevLoginController(local 전용 /dev/login)
 │   ├─ user/infrastructure/jwt/             Access Token 발급·검증과 인증 필터 (JwtProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint)
 │   ├─ study/domain/, study/infrastructure/   Study, StudyMember와 Repository, 초대 코드 생성 InviteCodeGenerator, StudyErrorCode (ERD.md §3)
 │   ├─ study/presentation/, study/application/   StudyController(/api/studies, /join, /{studyId}), StudyService와 dto
@@ -130,7 +130,7 @@ recall-learning/
 │   ├─ problemset/application/, problemset/domain/   problemset 계약 통합 테스트(트랜잭션 밖에서 실행)와 오류 코드 테스트
 │   ├─ study/domain/, study/application/, study/infrastructure/, study/presentation/   study 도메인 단위 테스트, 계약·서비스·동시 가입 테스트, Repository 테스트, API 테스트
 │   ├─ user/application/UserProfileReaderTest.java
-│   ├─ user/presentation/AuthControllerTest.java, DevLoginControllerTest.java
+│   ├─ user/presentation/AuthControllerTest.java, DevLoginControllerTest.java, UserControllerTest.java
 │   └─ user/infrastructure/jwt/JwtProviderTest.java
 ├─ src/test/resources/config/application.yml 테스트 전용 jwt.secret (실제 비밀값 아님)
 ├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
