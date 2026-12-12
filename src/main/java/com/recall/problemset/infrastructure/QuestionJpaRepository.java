@@ -1,6 +1,7 @@
 package com.recall.problemset.infrastructure;
 
 import com.recall.problemset.domain.Question;
+import com.recall.problemset.domain.QuestionCount;
 import com.recall.problemset.domain.QuestionRepository;
 import java.util.Collection;
 import java.util.List;
@@ -22,4 +23,9 @@ interface QuestionJpaRepository extends JpaRepository<Question, Long>, QuestionR
     @Override
     @Query("select q from Question q join fetch q.problemSet ps where ps.id = :problemSetId order by q.orderNo")
     List<Question> findAllWithProblemSetByProblemSetId(@Param("problemSetId") Long problemSetId);
+
+    @Override
+    @Query("select new com.recall.problemset.domain.QuestionCount(q.problemSet.id, count(q)) from Question q"
+            + " where q.problemSet.id in :problemSetIds group by q.problemSet.id")
+    List<QuestionCount> countByProblemSetIds(@Param("problemSetIds") Collection<Long> problemSetIds);
 }
