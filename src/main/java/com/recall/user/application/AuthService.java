@@ -21,6 +21,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -57,9 +58,9 @@ public class AuthService {
      *
      * @throws BusinessException 없는 사용자면 404 {@code NOT_FOUND}
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public TokenIssueResult devLogin(Long userId) {
-        // 같은 사용자의 동시 로그인을 한 줄로 세운다. login()의 만료 토큰 삭제가 잡는 갭 락끼리 엇갈려 데드락이 나지 않게 한다
+        // 동시 로그인 데드락을 막는 잠금과 격리 수준은 login()의 설명을 본다
         User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new BusinessException(GlobalErrorCode.NOT_FOUND));
         return login(user);
@@ -70,9 +71,9 @@ public class AuthService {
      *
      * @throws BusinessException 없는 사용자면 404 {@code NOT_FOUND}
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public TokenIssueResult oauthLogin(Long userId) {
-        // 같은 사용자의 동시 로그인을 한 줄로 세운다. login()의 만료 토큰 삭제가 잡는 갭 락끼리 엇갈려 데드락이 나지 않게 한다
+        // 동시 로그인 데드락을 막는 잠금과 격리 수준은 login()의 설명을 본다
         User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new BusinessException(GlobalErrorCode.NOT_FOUND));
         return login(user);
@@ -118,11 +119,17 @@ public class AuthService {
     }
 
     /**
-     * 토큰을 발급합니다. 부르는 쪽이 사용자 행을 잠근 상태여야 합니다({@link UserRepository#findByIdForUpdate}).
+     * 토큰을 발급합니다. 부르는 쪽은 READ COMMITTED 트랜잭션에서 사용자 행을 잠근 상태여야 합니다
+     * ({@link UserRepository#findByIdForUpdate}). 동시 로그인의 데드락 두 가지를 막기 위해서입니다.
      *
-     * <p>만료 토큰 삭제({@code DELETE ... WHERE user_id = ?})는 지울 행이 없어도 그 사용자 구간에 갭 락을 잡습니다(MySQL
-     * REPEATABLE READ). 갭 락끼리는 서로 막지 않아 같은 사용자의 두 로그인이 모두 잡은 뒤 서로의 구간에 새 토큰을 넣으려다
-     * 데드락이 납니다. 사용자 행을 먼저 잠그면 같은 사용자의 로그인은 순서대로 실행되고, 다른 사용자끼리는 막지 않습니다.
+     * <ul>
+     *   <li>서로 다른 사용자: 만료 토큰 삭제({@code DELETE ... WHERE user_id = ?})는 REPEATABLE READ에서 지울 행이 없어도
+     *       인덱스 구간에 갭 락을 잡습니다. 새 사용자는 {@code user_id}가 가장 커서 구간("마지막 행 ~ 끝")이 겹치고, 서로 그
+     *       구간에 새 토큰을 넣으려다 데드락이 납니다. READ COMMITTED는 갭 락을 쓰지 않습니다.</li>
+     *   <li>같은 사용자: 새 토큰 INSERT는 외래 키 확인으로 {@code users} 행에 공유 락을 잡고, 로그인 시각 갱신은 그 행에 배타
+     *       락이 필요해 두 로그인이 서로를 기다립니다. 처음부터 사용자 행을 배타 락({@code FOR UPDATE})으로 잡으면 같은 사용자의
+     *       로그인은 순서대로 실행되고, 다른 사용자끼리는 막지 않습니다.</li>
+     * </ul>
      */
     private TokenIssueResult login(User user) {
         LocalDateTime now = LocalDateTime.now(clock);

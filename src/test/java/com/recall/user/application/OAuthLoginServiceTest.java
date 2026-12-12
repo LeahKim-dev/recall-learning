@@ -111,8 +111,33 @@ class OAuthLoginServiceTest {
     }
 
     @Test
+    void concurrentFirstLoginOfDifferentUsersDoesNotDeadlock() throws Exception {
+        // 새 사용자끼리 만료 토큰 삭제의 갭 락 구간이 겹치던 데드락 (AuthService의 로그인 트랜잭션은 READ COMMITTED).
+        // 고치기 전에는 4명 × 20번에서 80번 중 52번 실패했다
+        int rounds = 20;
+        int threads = 4;
+        for (int round = 0; round < rounds; round++) {
+            ExecutorService executor = Executors.newFixedThreadPool(threads);
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<Long>> results = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                String sub = newSub();
+                results.add(executor.submit(() -> {
+                    start.await();
+                    return login(sub, null, "동시");
+                }));
+            }
+            start.countDown();
+            for (Future<Long> result : results) {
+                result.get(); // 데드락이면 CannotAcquireLockException
+            }
+            executor.shutdown();
+        }
+    }
+
+    @Test
     void concurrentLoginOfSameUserDoesNotDeadlock() throws Exception {
-        // 만료 토큰 삭제의 갭 락끼리 엇갈리던 데드락 (AuthService가 사용자 행을 먼저 잠가 순서대로 실행)
+        // 외래 키 공유 락 → users 갱신 순서로 엇갈리던 데드락 (AuthService가 사용자 행을 먼저 잠가 순서대로 실행)
         String sub = newSub();
         long id = login(sub, null, "지우");
         int threads = 4;
