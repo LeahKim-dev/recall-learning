@@ -67,12 +67,12 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 
 | 계층 | 파일 |
 | --- | --- |
-| presentation | `AuthController`(`/api/auth/*`), `UserController`(`/api/users/me`), `DevLoginController`(`@Profile("local")`, `/dev/login`) |
-| application | `AuthService`(refresh, logout, 토큰 발급), `UserService`(내 정보, 닉네임), `UserProfileReader`(계약: 닉네임 조회) |
+| presentation | `AuthController`(`/api/auth/*`), `UserController`(`/api/users/me`), `DevLoginController`(`@Profile("local")`, `/dev/login`), `OAuth2SuccessHandler`, `OAuth2FailureHandler`(소셜 로그인 성공·실패. Spring Security가 HTTP 요청에서 부르는 입구라 presentation) |
+| application | `AuthService`(refresh, logout, 토큰 발급), `UserService`(내 정보, 닉네임, 소셜 로그인 사용자 등록), `OAuthLoginService`(소셜 로그인: 사용자 등록 → 토큰 발급), `UserProfileReader`(계약: 닉네임 조회) |
 | application/dto | `TokenResponse`, `MeResponse`, `UpdateNicknameRequest`, `DevLoginRequest`, `TokenIssueResult` |
-| domain | `User`, `Provider`(enum), `RefreshToken`, `UserRepository`, `RefreshTokenRepository`, `AccessTokenIssuer`(구현은 `JwtProvider`), `UserErrorCode` |
+| domain | `User`, `Provider`(enum), `OAuthProfile`(제공자 프로필), `RefreshToken`, `UserRepository`, `RefreshTokenRepository`, `AccessTokenIssuer`(구현은 `JwtProvider`), `UserErrorCode` |
 | infrastructure | `UserJpaRepository`, `RefreshTokenJpaRepository` |
-| infrastructure/oauth | `CustomOAuth2UserService`, `OAuthAttributes`, `OAuth2SuccessHandler`, `OAuth2FailureHandler`, `HttpCookieOAuth2AuthorizationRequestRepository` |
+| infrastructure/oauth | `CustomOAuth2UserService`(제공자 프로필 → `OAuthProfile`), `OAuthAttributes`, `HttpCookieOAuth2AuthorizationRequestRepository` |
 | infrastructure/jwt | `JwtProvider`, `JwtAuthenticationFilter`, `JwtAuthenticationEntryPoint` |
 
 ### study (C)

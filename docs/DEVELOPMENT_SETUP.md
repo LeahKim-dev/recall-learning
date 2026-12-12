@@ -101,9 +101,10 @@ recall-learning/
 │   ├─ global/entity/BaseEntity.java        공통 필드 id, createdAt, updatedAt (ERD.md §2)
 │   ├─ global/error/                        공통 오류 응답과 예외 처리 (CODE_CONVENTIONS.md §4)
 │   ├─ user/domain/                         User, RefreshToken(해시만 저장)과 Repository, 인증 오류 코드 UserErrorCode (401)
-│   ├─ user/application/                    AuthService(토큰 발급·재발급·폐기), UserService(내 정보), DevUserSeeder(local 전용 DEV 사용자 시드)
-│   ├─ user/presentation/                   AuthController(/api/auth/refresh, /api/auth/logout), UserController(/api/users/me), DevLoginController(local 전용 /dev/login)
+│   ├─ user/application/                    AuthService(토큰 발급·재발급·폐기), UserService(내 정보, 소셜 로그인 사용자 등록), OAuthLoginService(소셜 로그인), DevUserSeeder(local 전용 DEV 사용자 시드)
+│   ├─ user/presentation/                   AuthController(/api/auth/refresh, /api/auth/logout), UserController(/api/users/me), DevLoginController(local 전용 /dev/login), 소셜 로그인 성공·실패 처리(OAuth2SuccessHandler, OAuth2FailureHandler)
 │   ├─ user/infrastructure/jwt/             Access Token 발급·검증과 인증 필터 (JwtProvider, JwtAuthenticationFilter, JwtAuthenticationEntryPoint)
+│   ├─ user/infrastructure/oauth/           소셜 로그인 외부 연동 (CustomOAuth2UserService, OAuthAttributes, HttpCookieOAuth2AuthorizationRequestRepository)
 │   ├─ study/domain/, study/infrastructure/   Study, StudyMember와 Repository, 초대 코드 생성 InviteCodeGenerator, StudyErrorCode (ERD.md §3)
 │   ├─ study/presentation/, study/application/   StudyController(/api/studies, /join, /{studyId}), StudyService와 dto
 │   ├─ study/application/, meeting/application/   도메인 간 계약 StudyAccessReader, OpenRangeReader와 dto (ARCHITECTURE.md §6)
@@ -133,10 +134,11 @@ recall-learning/
 │   ├─ problemset/presentation/ProblemSetControllerTest.java   업로드·보관함 목록 API
 │   ├─ meeting/domain/, meeting/application/, meeting/infrastructure/   meeting 도메인 단위 테스트, 열린 범위 계약 통합 테스트(트랜잭션 밖에서 실행), Repository·고유 제약 테스트
 │   ├─ study/domain/, study/application/, study/infrastructure/, study/presentation/   study 도메인 단위 테스트, 계약·서비스·동시 가입 테스트, Repository 테스트, API 테스트
-│   ├─ user/application/UserProfileReaderTest.java
-│   ├─ user/presentation/AuthControllerTest.java, DevLoginControllerTest.java, UserControllerTest.java
-│   └─ user/infrastructure/jwt/JwtProviderTest.java
-├─ src/test/resources/config/application.yml 테스트 전용 jwt.secret (실제 비밀값 아님)
+│   ├─ user/application/UserProfileReaderTest.java, UserServiceNicknameTest.java, OAuthLoginServiceTest.java(가입·재로그인·동시 첫 로그인), OAuthLoginServiceRetryTest.java
+│   ├─ user/presentation/AuthControllerTest.java, DevLoginControllerTest.java, UserControllerTest.java, GoogleOAuthLoginTest.java(Google 로그인 흐름)
+│   ├─ user/infrastructure/jwt/JwtProviderTest.java
+│   └─ user/infrastructure/oauth/           프로필 변환(OAuthAttributesTest, CustomOAuth2UserServiceTest), 쿠키 저장
+├─ src/test/resources/config/application.yml 테스트 전용 jwt.secret, 가짜 Google 클라이언트 값 (실제 비밀값 아님)
 ├─ .github/workflows/backend-ci.yml         백엔드 CI (§7)
 ├─ .github/workflows/pr-automation.yml      PR 영역 라벨·담당자 자동 지정
 ├─ scripts/setup-labels.sh                  라벨 정의 (CONVENTIONS.md §5)
@@ -159,12 +161,12 @@ recall-learning/
 | `DB_NAME`, `DB_PORT` | 로컬 DB 이름, 호스트 포트(기본 3306). `DB_URL`과 맞춘다 | `compose.yaml` |
 | `MYSQL_ROOT_PASSWORD` | 로컬 MySQL root 비밀번호 | `compose.yaml` |
 | `JWT_SECRET` | HS256 서명 키 (API 명세 0.2). **32바이트 이상**의 임의 문자열. 없거나 짧으면 애플리케이션이 뜨지 않는다 | `application.yml`(`jwt.secret`) |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth (API 명세 2장) | 아직 없음 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth (API 명세 2장) | `application.yml`(`spring.security.oauth2.client.registration.google`) |
 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | Naver OAuth (P1, 10-2) | 아직 없음 |
 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth (P1, 10-2) | 아직 없음 |
 
 - **`.env`를 읽는 방법:** Docker Compose는 같은 폴더의 `.env`를 자동으로 읽습니다. 애플리케이션은 `local` 프로필일 때 `application-local.yml`의 `spring.config.import: optional:file:.env[.properties]`로 읽습니다. 실행 위치(작업 디렉터리)가 프로젝트 루트여야 합니다.
-- **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다. `jwt.secret`은 `src/test/resources/config/application.yml`의 테스트 전용 값을 씁니다(실제 비밀값 아님). 예외로 `local` 프로필을 켜는 테스트(`SecurityConfigTest.LocalProfile`, `DevLoginControllerTest.LocalProfile`)는 `.env`가 있으면 읽지만, DB는 Testcontainers 접속 정보가 우선하고 `jwt.secret`도 테스트 값으로 덮어써서 결과에 영향이 없습니다.
+- **테스트:** `.env`를 읽지 않습니다. DB 접속 정보는 Testcontainers가 넣습니다. `jwt.secret`과 Google 클라이언트 값은 `src/test/resources/config/application.yml`의 테스트 전용 값을 씁니다(실제 비밀값 아님, 테스트는 Google을 부르지 않음). 예외로 `local` 프로필을 켜는 테스트(`SecurityConfigTest.LocalProfile`, `DevLoginControllerTest.LocalProfile`)는 `.env`가 있으면 읽지만, DB는 Testcontainers 접속 정보가 우선하고 `jwt.secret`도 테스트 값으로 덮어써서 결과에 영향이 없습니다.
 - 토큰 수명은 Access 30분, Refresh 14일이다 (10-1). `application.yml`의 `jwt.access-token-validity`, `jwt.refresh-token-validity`로 둔다.
 - 각 OAuth 제공자 콘솔에 돌아오는 주소를 등록해야 한다. 로컬 주소는 Vite proxy 기준 `http://localhost:5173/login/oauth2/code/{provider}`이고, 콘솔 앱 등록과 값 관리는 A가 한다 ([API_SPEC.md §2](API_SPEC.md#2-회원-oauth-로그인)).
 

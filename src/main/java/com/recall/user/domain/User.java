@@ -48,6 +48,11 @@ public class User extends BaseEntity {
         return new User(provider, providerId, email, nickname, now);
     }
 
+    /** 소셜 로그인할 때마다 제공자가 준 이메일로 바꿉니다. 닉네임은 바꾸지 않습니다 (docs/ERD.md §3.2). */
+    public void updateEmail(String email) {
+        this.email = email;
+    }
+
     /** 로그인할 때마다 마지막 로그인 시각을 남깁니다. */
     public void recordLogin(LocalDateTime now) {
         this.lastLoginAt = now;

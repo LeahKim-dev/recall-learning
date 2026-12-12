@@ -20,7 +20,7 @@ final class RefreshTokenCookies {
     static ResponseCookie issue(TokenIssueResult tokens, HttpServletRequest request) {
         return ResponseCookie.from(NAME, tokens.refreshToken())
                 .httpOnly(true)
-                // HTTPS 요청이면 Secure. 배포의 Nginx 뒤에서는 forward-headers 설정(OAuth 작업)으로 HTTPS를 알아본다
+                // HTTPS 요청이면 Secure. Nginx 뒤에서는 server.forward-headers-strategy=framework가 X-Forwarded-Proto로 HTTPS를 알아본다
                 .secure(request.isSecure())
                 .path(PATH)
                 .sameSite("Lax")
