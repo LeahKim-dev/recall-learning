@@ -18,4 +18,7 @@ public interface QuestionRepository {
 
     /** 문제집 안 순서({@code orderNo})대로 돌려줍니다. */
     List<Question> findAllWithProblemSetByProblemSetId(Long problemSetId);
+
+    /** 문제집별 문제 수. 문제가 없는 문제집은 결과에 없습니다. */
+    List<QuestionCount> countByProblemSetIds(Collection<Long> problemSetIds);
 }
