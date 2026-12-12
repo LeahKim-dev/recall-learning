@@ -82,7 +82,7 @@ DTO에 `DTO` 접미사를 붙이지 않는다. `~Response`(O), `~ResponseDTO`(X)
 | presentation | `StudyController` (`/api/studies`, `/join`, `/{studyId}`, `/invite-code`, `/members/me`) |
 | application | `StudyService`, `StudyAccessReader`(계약: 구성원·스터디장 확인, 소속 정보, 활동 중인 구성원 목록) |
 | application/dto | `CreateStudyRequest`, `JoinStudyRequest`, `StudyResponse`, `StudyDetailResponse`, `MemberResponse`, `MembershipInfo` |
-| domain | `Study`, `StudyMember`, `StudyRole`, `MemberStatus`, `InviteCodeGenerator`, `StudyRepository`, `StudyMemberRepository`, `StudyErrorCode` |
+| domain | `Study`, `StudyMember`, `StudyRole`, `StudyMemberStatus`, `InviteCodeGenerator`, `StudyRepository`, `StudyMemberRepository`, `StudyErrorCode` |
 | infrastructure | `StudyJpaRepository`, `StudyMemberJpaRepository` |
 
 ### problemset (A)

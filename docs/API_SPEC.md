@@ -288,6 +288,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 { "id": 1, "name": "CS 면접 스터디", "inviteCode": "K7Q2MX", "role": "LEADER" }
 ```
 
+- `name`은 1~50자 (`study.name` VARCHAR(50), [ERD.md](ERD.md)). 비어 있거나 공백만 있거나 50자를 넘으면 400 `VALIDATION_ERROR`.
 - 이미 스터디에 속해 있으면 400 `ALREADY_IN_STUDY`.
 
 ### POST /api/studies/join
@@ -298,6 +299,8 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 
 - 200: `GET /api/studies/{studyId}`와 같은 응답.
 - 404 `INVALID_INVITE_CODE`, 400 `ALREADY_IN_STUDY`.
+- 초대 코드는 앞뒤 공백을 지우고 대문자로 바꿔 찾는다. 소문자로 입력해도 가입된다.
+- 소속 여부를 초대 코드보다 먼저 확인한다. 이미 스터디에 속해 있으면 코드가 틀려도 400 `ALREADY_IN_STUDY`다.
 
 ### GET /api/studies/{studyId}
 
@@ -314,6 +317,7 @@ P0 31개(Spring Security 기본 제공 2개 포함), P1 6개, 전체 37개입니
 ```
 
 - `inviteCode`는 스터디장에게만 내려준다. 구성원에게는 `null`.
+- 구성원이 아니면 403 `NOT_STUDY_MEMBER`. 없는 `studyId`도 같은 403이다. 다른 스터디가 있는지 드러내지 않으려고 "구성원이 아님"과 같게 다룬다.
 
 ### POST /api/studies/{studyId}/invite-code (P1), DELETE /api/studies/{studyId}/members/me (P1)
 
