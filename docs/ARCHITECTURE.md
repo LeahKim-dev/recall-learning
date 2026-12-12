@@ -116,7 +116,7 @@ user ◀── study ◀── problemset ◀── learning ◀── meeting
 @Component
 public class OpenRangeReader {
     public Optional<CurrentRangeInfo> currentRange(Long studyId) { ... }                     // 진행 중인 모임과 범위 문제(범위 순서)
-    public List<PreviousRangeQuestionInfo> previousRangeQuestions(Long studyId) { ... }      // 이전 범위 문제(범위 순서)와 그 모임
+    public List<PreviousRangeQuestionInfo> previousRangeQuestions(Long studyId) { ... }      // 이전 범위 문제와 그 모임(완료 순서로 오래된 모임부터, 모임 안은 범위 순서)
     public boolean isOpen(Long studyId, Long questionId) { ... }                             // 현재·이전 범위에 들어간 문제인가
 }
 
@@ -130,8 +130,6 @@ public class UserProfileReader {
     public Map<Long, String> nicknames(Collection<Long> userIds) { ... }                    // userId → 닉네임, 없는 id는 빠짐
 }
 ```
-
-- C의 구현이 완성되기 전에는 B가 테스트에서 `@MockitoBean`으로 `OpenRangeReader`를 바꿔 넣고 먼저 개발한다.
 
 - `meetingTitle`은 오늘의 학습 응답의 `meeting.title`과 `carryOver.items[].meetingTitle`에 쓴다 ([API_SPEC.md §6](API_SPEC.md#6-개인-학습-기획서-65-66-67)).
 
