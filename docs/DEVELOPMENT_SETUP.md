@@ -109,6 +109,7 @@ recall-learning/
 │   ├─ learning/domain/, learning/infrastructure/   풀이 기록 Attempt, 복습 상태 ReviewState, 복습 간격 규칙과 Repository (ERD.md §3)
 │   ├─ learning/application/                도메인 간 계약 LearningStatReader, ReviewScheduleWriter와 dto (ARCHITECTURE.md §6)
 │   ├─ user/application/, problemset/application/   도메인 간 계약 UserProfileReader, QuestionReader, QuestionWriter, ProblemSetWriter와 dto (ARCHITECTURE.md §6)
+│   ├─ problemset/domain/, problemset/infrastructure/   문제집 ProblemSet, 문제 Question과 Repository, 오류 코드 ProblemSetErrorCode
 │   └─ user, problemset, study, learning, meeting/
 │       └─ presentation, application, domain, infrastructure/   (ARCHITECTURE.md §2)
 ├─ src/main/resources/
@@ -124,6 +125,7 @@ recall-learning/
 │   ├─ global/config/SecurityConfigTest.java
 │   ├─ global/error/GlobalExceptionHandlerTest.java
 │   ├─ learning/domain/, learning/application/, learning/infrastructure/   learning 도메인 규칙 단위 테스트, 계약 테스트와 Repository·동시 제출 테스트
+│   ├─ problemset/application/, problemset/domain/   problemset 계약 통합 테스트(트랜잭션 밖에서 실행)와 오류 코드 테스트
 │   ├─ study/domain/StudyErrorCodeTest.java
 │   ├─ user/application/UserProfileReaderTest.java
 │   ├─ user/presentation/AuthControllerTest.java, DevLoginControllerTest.java
