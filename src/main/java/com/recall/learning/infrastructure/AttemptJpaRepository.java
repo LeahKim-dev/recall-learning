@@ -3,7 +3,9 @@ package com.recall.learning.infrastructure;
 import com.recall.learning.domain.Attempt;
 import com.recall.learning.domain.AttemptRepository;
 import com.recall.learning.domain.FirstAttemptCount;
+import com.recall.learning.domain.FirstAttemptStart;
 import com.recall.learning.domain.MemberCompletedCount;
+import com.recall.learning.domain.OpenAttemptSummary;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -51,4 +53,22 @@ interface AttemptJpaRepository extends JpaRepository<Attempt, Long>, AttemptRepo
             """)
     List<MemberCompletedCount> countGradedFirstAttemptsByUser(@Param("questionIds") Collection<Long> questionIds,
             @Param("userIds") Collection<Long> userIds);
+
+    @Override
+    @Query("""
+            select new com.recall.learning.domain.FirstAttemptStart(a.questionId, a.createdAt)
+            from Attempt a
+            where a.userId = :userId and a.questionId in :questionIds and a.firstFlag = 1
+            """)
+    List<FirstAttemptStart> findFirstAttemptStarts(@Param("userId") Long userId,
+            @Param("questionIds") Collection<Long> questionIds);
+
+    @Override
+    @Query("""
+            select new com.recall.learning.domain.OpenAttemptSummary(a.id, a.questionId)
+            from Attempt a
+            where a.userId = :userId and a.openFlag = 1
+            order by a.id
+            """)
+    List<OpenAttemptSummary> findOpenAttemptSummaries(@Param("userId") Long userId);
 }

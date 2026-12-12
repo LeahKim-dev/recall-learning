@@ -1,5 +1,6 @@
 package com.recall.learning.domain;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -19,4 +20,13 @@ public interface ReviewStateRepository {
 
     /** 그 문제에 대해 {@code userIds}가 가진 복습 상태. 상태가 없는 사용자는 결과에 없습니다. */
     List<ReviewState> findByQuestionIdAndUserIdIn(Long questionId, Collection<Long> userIds);
+
+    /**
+     * 오늘의 학습 복습 대상 수: 예정일이 {@code today}이거나 지났고, 채점하지 않은 풀이가 없는 문제.
+     * 채점 전 풀이가 있는 문제는 "이어서 채점할 풀이"로 따로 보여 주므로 뺍니다.
+     */
+    long countDue(Long userId, LocalDate today);
+
+    /** {@link #countDue}와 같은 대상을 확신 오답 → 예정일이 오래된 순 → 문제 id 순으로 최대 {@code limit}개. */
+    List<ReviewState> findDue(Long userId, LocalDate today, int limit);
 }
